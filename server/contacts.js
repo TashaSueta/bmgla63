@@ -3,6 +3,7 @@
  * Данные хранятся в таблице settings (поля) и faq (вопросы) и редактируются в админ-панели.
  */
 import { all, get, run } from './db.js';
+import { seedOnce } from './seed-log.js';
 
 const RULES = `Правила станции короткие: уважайте друг друга и не мешайте играть.
 
@@ -60,14 +61,17 @@ export const DEFAULT_FAQ = [
 ];
 
 export function seedContacts() {
+  /* контактные поля добавляются, только если их ещё нет — правки сохраняются */
   for (const field of CONTACT_FIELDS) {
     run('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)', field.key, field.value);
   }
-  if (!get('SELECT COUNT(*) AS c FROM faq').c) {
-    DEFAULT_FAQ.forEach((item, i) => {
+  /* каждый заводской вопрос добавляется один раз: изменённые и удалённые не возвращаются */
+  DEFAULT_FAQ.forEach((item, i) => {
+    seedOnce('faq', item.question, () => {
+      if (get('SELECT id FROM faq WHERE question = ?', item.question)) return;
       run('INSERT INTO faq (question, answer, sort_order) VALUES (?, ?, ?)', item.question, item.answer, (i + 1) * 10);
     });
-  }
+  });
 }
 
 export function readContacts() {

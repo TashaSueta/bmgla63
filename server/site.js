@@ -3,6 +3,7 @@
  * Всё хранится в SQLite и редактируется из админ-панели (раздел «Редактор сайта»).
  */
 import { all, get, run, nowIso } from './db.js';
+import { seedOnce } from './seed-log.js';
 
 /* ---------- значения по умолчанию ---------- */
 
@@ -214,7 +215,16 @@ export function readSiteForAdmin() {
 /* ---------- наполнение по умолчанию ---------- */
 
 const SEED_FLAG = 'site_seed_version';
-const SEED_VERSION = '4';
+const SEED_VERSION = '5';
+
+/**
+ * Разовые миграции конструктора. Каждая выполняется ровно один раз за жизнь базы:
+ * дальше её отметка лежит в seed_log, поэтому обновление кода не трогает то,
+ * что администратор уже настроил вручную.
+ */
+const MIGRATIONS = [
+  /* добавляйте сюда новые шаги: { id: 'v6-...', run() { ... } } */
+];
 
 let sectionOrder = 100;
 function insertSection(section) {
@@ -234,54 +244,43 @@ function insertSection(section) {
   );
 }
 
+function insertText(text, sortOrder) {
+  if (get('SELECT 1 AS x FROM site_texts WHERE key = ?', text.key)) return;
+  run(
+    `INSERT INTO site_texts (key, label, page, kind, value, sort_order, builtin)
+     VALUES (?, ?, ?, ?, ?, ?, 1)`,
+    text.key, text.label, text.page, text.kind || 'text', text.value, sortOrder
+  );
+}
+
+/**
+ * Досеивание конструктора сайта при старте.
+ * Добавляет только то, чего в базе ещё нет; изменённые и удалённые элементы
+ * администратора не перезаписываются и не возвращаются.
+ */
 export function seedSite() {
-  /* миграция: ключи пунктов меню получают префикс nav-, чтобы не конфликтовать
-     с одноимёнными блоками главной страницы */
+  /* идемпотентные переименования ключей — только структура, без содержимого */
   for (const row of all("SELECT id, key FROM site_sections WHERE kind = 'nav' AND key NOT LIKE 'nav-%'")) {
     const candidate = `nav-${row.key}`;
     if (!get('SELECT id FROM site_sections WHERE key = ?', candidate)) {
       run('UPDATE site_sections SET key = ? WHERE id = ?', candidate, row.id);
     }
   }
-
-  const version = get('SELECT value FROM settings WHERE key = ?', SEED_FLAG)?.value;
-  if (version === SEED_VERSION) return false;
-
-  /* v3: вместо блока новинок игр — блок свежих гайдов, новый порядок, промо и чат */
   const legacyNew = get("SELECT id FROM site_sections WHERE key = 'new' AND kind = 'block'");
-  if (legacyNew) run("UPDATE site_sections SET key = 'guides-new' WHERE id = ?", legacyNew.id);
-
-  for (const section of DEFAULT_SECTIONS) insertSection(section);
-
-  /* системные блоки возвращаем к заданному порядку */
-  for (const section of DEFAULT_SECTIONS.filter((item) => item.kind === 'block')) {
-    run('UPDATE site_sections SET sort_order = ? WHERE key = ? AND builtin = 1', section.sortOrder, section.key);
+  if (legacyNew && !get("SELECT id FROM site_sections WHERE key = 'guides-new'")) {
+    run("UPDATE site_sections SET key = 'guides-new' WHERE id = ?", legacyNew.id);
   }
-  run(
-    `UPDATE site_sections SET title = 'Недавно добавленные гайды', eyebrow = 'Свежие гайды и ивенты',
-      subtitle = 'Инструкции и события, которые появились на станции последними. Гайды можно добавлять в избранное.',
-      link_href = '/guides', link_label = 'Все гайды →'
-     WHERE key = 'guides-new' AND builtin = 1`
-  );
-  run("DELETE FROM site_texts WHERE key IN ('home.stat.plays', 'home.stat.heroes', 'home.playlist.title', 'home.playlist.sub')");
 
-  /* v4: новости и гайды теперь про саму игру «Белая мгла» */
-  const copyText = (key, value) => run("UPDATE site_texts SET value = ? WHERE key = ? AND builtin = 1", value, key);
-  copyText('news.title', 'Новости и обновления');
-  copyText('news.lead', 'Обновления «Белой мглы», ивенты и разборы патчей: коротко о том, что изменилось в игре.');
-  copyText('guides.eyebrow', 'База знаний');
-  copyText('guides.lead', 'Гайды по игре и разборы событий: топка, войска, лабиринт, остров и режимы «Белой мглы».');
-
+  /* недостающие разделы и тексты */
+  for (const section of DEFAULT_SECTIONS) {
+    seedOnce('site_section', section.key, () => insertSection(section));
+  }
   for (const [index, text] of DEFAULT_TEXTS.entries()) {
-    run(
-      `INSERT OR IGNORE INTO site_texts (key, label, page, kind, value, sort_order, builtin)
-       VALUES (?, ?, ?, ?, ?, ?, 1)`,
-      text.key, text.label, text.page, text.kind || 'text', text.value, (index + 1) * 10
-    );
+    seedOnce('site_text', text.key, () => insertText(text, (index + 1) * 10));
   }
 
-  const hasButtons = get('SELECT COUNT(*) c FROM site_buttons').c;
-  if (!hasButtons) {
+  /* кнопки: заводской набор, пока таблица пуста */
+  if (!get('SELECT COUNT(*) c FROM site_buttons').c) {
     for (const button of DEFAULT_BUTTONS) {
       run(
         'INSERT INTO site_buttons (slot, label, href, variant, visible, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -290,7 +289,15 @@ export function seedSite() {
     }
   }
 
-  run('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', SEED_FLAG, SEED_VERSION);
+  /* разовые миграции контента */
+  for (const migration of MIGRATIONS) {
+    seedOnce('site_migration', migration.id, migration.run);
+  }
+
+  run(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    SEED_FLAG, SEED_VERSION
+  );
   return true;
 }
 

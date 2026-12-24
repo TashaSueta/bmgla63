@@ -1,5 +1,6 @@
 /** Административное API: только для роли admin. */
-import { all, get, run, nowIso } from './db.js';
+import fs from 'node:fs';
+import { all, get, run, nowIso, db, DB_FILE } from './db.js';
 import { HttpError } from './http.js';
 import { saveImage, unpackGame, removeGameDir, removeUpload, COVER_MAX, AVATAR_MAX } from './storage.js';
 import { GENRES, slugify, uniqueSlug, serializeGame, serializeNews, serializeGuide, serializeHero, serializeTeam, serializeRadio } from './models.js';
@@ -599,6 +600,21 @@ export const adminRoutes = [
   { method: 'DELETE', path: '/api/admin/faq/:id', admin: true, owner: true, handler: (ctx) => {
     run('DELETE FROM faq WHERE id = ?', Number(ctx.params.id));
     return { ok: true };
+  }},
+
+  /* ---------- резервная копия базы ---------- */
+  { method: 'GET', path: '/api/admin/backup', admin: true, owner: true, handler: (ctx) => {
+    try { db.exec('PRAGMA wal_checkpoint(TRUNCATE);'); } catch {}
+    const file = fs.readFileSync(DB_FILE);
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    ctx.res.writeHead(200, {
+      'Content-Type': 'application/vnd.sqlite3',
+      'Content-Disposition': `attachment; filename="belaya-mgla-${stamp}.db"`,
+      'Content-Length': file.length,
+      'Cache-Control': 'no-store'
+    });
+    ctx.res.end(file);
+    return null;
   }},
 
   /* служебный генератор адреса */

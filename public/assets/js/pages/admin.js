@@ -187,6 +187,7 @@
         </div>
         <div class="flex gap-1 wrap">
           ${isOwner ? '<button class="btn btn-emerald btn-sm" data-action="game-new">+ Добавить игру</button>' : ''}
+          ${isOwner ? '<button class="btn btn-ghost btn-sm" data-action="backup">Скачать базу</button>' : ''}
           <a class="btn btn-ghost btn-sm" href="/">Открыть сайт</a>
         </div>
       </div>
@@ -197,6 +198,11 @@
         <div class="stat-card"><div class="v">${data.stats.draftGames}</div><div class="k">черновиков</div></div>
         <div class="stat-card"><div class="v">${data.stats.users}</div><div class="k">пользователей</div></div>
         <div class="stat-card"><div class="v">${data.stats.unreadMessages}</div><div class="k">новых сообщений</div></div>
+      </div>
+
+      <div class="notice emerald mb-3">
+        Правки из админ-панели хранятся в базе сайта и <b>не перезаписываются</b> при обновлении кода.
+        База живёт внутри Codespace: перед переездом или удалением кодспейса нажмите «Скачать базу».
       </div>
 
       <div class="flex between center mb-2 wrap gap-2">
@@ -1435,6 +1441,21 @@
               renderUsers();
             }
           });
+          break;
+        }
+        case 'backup': {
+          const res = await fetch('/api/admin/backup', { credentials: 'same-origin' });
+          if (!res.ok) throw new Error('Не удалось скачать базу');
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = `belaya-mgla-${new Date().toISOString().slice(0, 10)}.db`;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          BM.toast('Резервная копия базы скачана');
           break;
         }
         case 'user-unblock':

@@ -169,6 +169,14 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+/* журнал однажды выполненного наполнения: правки из админки не перезаписываются */
+CREATE TABLE IF NOT EXISTS seed_log (
+  kind      TEXT NOT NULL,
+  key       TEXT NOT NULL,
+  seeded_at TEXT NOT NULL,
+  PRIMARY KEY (kind, key)
+);
+
 /* ---------- конструктор сайта ---------- */
 CREATE TABLE IF NOT EXISTS guide_favorites (
   user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,

@@ -9,6 +9,7 @@ import * as data from './seed-data.js';
 import { searchBlob } from './search.js';
 import { seedSite } from './site.js';
 import { seedContacts } from './contacts.js';
+import { seedOnce, resetSeedLog } from './seed-log.js';
 
 export const ADMIN_LOGIN = process.env.ADMIN_LOGIN || 'admin';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mgla-admin-2025';
@@ -42,6 +43,7 @@ export function seed({ force = false } = {}) {
       DELETE FROM games; DELETE FROM news; DELETE FROM guides;
       DELETE FROM heroes; DELETE FROM team; DELETE FROM radio;
     `);
+    resetSeedLog(['news', 'guides', 'heroes', 'radio', 'faq']);
   }
 
   /* --- пользователи --- */
@@ -84,27 +86,10 @@ export function seed({ force = false } = {}) {
     );
   }
 
-  /* --- новости --- */
-  for (const n of data.news) {
-    run(
-      `INSERT INTO news (slug, title, excerpt, body, cover, tag, author, published, published_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      n.slug, n.title, n.excerpt, n.body, n.cover || null, n.tag, n.author, n.published_at
-    );
-  }
-
-  /* --- гайды и ивенты --- */
-  for (const g of data.guides) {
-    run(
-      `INSERT INTO guides (slug, title, kind, excerpt, body, cover, difficulty, starts_at, ends_at, reward, published, published_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      g.slug, g.title, g.kind, g.excerpt, g.body, g.cover || null, g.difficulty || 'Средне',
-      g.starts_at || null, g.ends_at || null, g.reward || null, g.published_at
-    );
-  }
-
-  /* --- герои --- */
-  insertHeroes();
+  /* --- новости / гайды / герои / радио: только недостающее --- */
+  insertNewsOnce();
+  insertGuidesOnce();
+  insertHeroesOnce();
 
   /* --- администрация --- */
   data.team.forEach((t, i) => {
@@ -115,12 +100,7 @@ export function seed({ force = false } = {}) {
   });
 
   /* --- радио --- */
-  data.radioStations.forEach((r, i) => {
-    run(
-      'INSERT INTO radio (name, genre, stream_url, description, sort_order) VALUES (?, ?, ?, ?, ?)',
-      r.name, r.genre, r.stream_url, r.description || '', r.sort_order || (i + 1) * 10
-    );
-  });
+  insertRadioOnce();
 
   /* --- немного истории для демо-пользователя --- */
   const demo = get('SELECT id FROM users WHERE username = ?', DEMO_LOGIN);
@@ -138,75 +118,76 @@ export function seed({ force = false } = {}) {
 }
 
 
-function insertNews() {
+/* ---------- наполнение контента: только недостающее, без перезаписи правок ---------- */
+
+function insertNewsOnce() {
   for (const n of data.news) {
-    run(
-      `INSERT INTO news (slug, title, excerpt, body, cover, tag, author, published, published_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      n.slug, n.title, n.excerpt, n.body, n.cover || null, n.tag, n.author, n.published_at
-    );
+    seedOnce('news', n.slug, () => {
+      if (get('SELECT id FROM news WHERE slug = ?', n.slug)) return;
+      run(
+        `INSERT INTO news (slug, title, excerpt, body, cover, tag, author, published, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        n.slug, n.title, n.excerpt, n.body, n.cover || null, n.tag, n.author, n.published_at
+      );
+    });
   }
 }
 
-function insertGuides() {
+function insertGuidesOnce() {
   for (const g of data.guides) {
-    run(
-      `INSERT INTO guides (slug, title, kind, excerpt, body, cover, difficulty, starts_at, ends_at, reward, published, published_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
-      g.slug, g.title, g.kind === 'event' ? 'event' : 'guide', g.excerpt || '', g.body || '',
-      g.cover || null, g.difficulty || 'Средне',
-      g.starts_at || null, g.ends_at || null, g.reward || null, g.published_at
-    );
+    seedOnce('guides', g.slug, () => {
+      if (get('SELECT id FROM guides WHERE slug = ?', g.slug)) return;
+      run(
+        `INSERT INTO guides (slug, title, kind, excerpt, body, cover, difficulty, starts_at, ends_at, reward, published, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        g.slug, g.title, g.kind === 'event' ? 'event' : 'guide', g.excerpt || '', g.body || '',
+        g.cover || null, g.difficulty || 'Средне',
+        g.starts_at || null, g.ends_at || null, g.reward || null, g.published_at
+      );
+    });
   }
 }
 
-function insertHeroes() {
-  data.heroes.forEach((h, i) => {
-    run(
-      `INSERT INTO heroes (name, generation, role, description, quote, image, power,
-        skills, useful, fragments, rarity, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      h.name, h.generation, h.role, h.description, h.quote || null,
-      h.image || null, h.power || 50,
-      JSON.stringify(h.skills || []), h.useful || '', h.fragments || '', h.rarity || 'Обычный',
-      (i + 1) * 10
-    );
-  });
+function insertHeroesOnce() {
+  for (const [i, h] of data.heroes.entries()) {
+    seedOnce('heroes', h.name, () => {
+      if (get('SELECT id FROM heroes WHERE name = ?', h.name)) return;
+      run(
+        `INSERT INTO heroes (name, generation, role, description, quote, image, power,
+          skills, useful, fragments, rarity, sort_order)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        h.name, h.generation, h.role, h.description, h.quote || null,
+        h.image || null, h.power || 50,
+        JSON.stringify(h.skills || []), h.useful || '', h.fragments || '', h.rarity || 'Обычный',
+        (i + 1) * 10
+      );
+    });
+  }
 }
 
-function insertRadio() {
-  data.radioStations.forEach((r, i) => {
-    run(
-      'INSERT INTO radio (name, genre, stream_url, description, sort_order) VALUES (?, ?, ?, ?, ?)',
-      r.name, r.genre, r.stream_url, r.description || '', r.sort_order || (i + 1) * 10
-    );
-  });
+function insertRadioOnce() {
+  for (const [i, r] of data.radioStations.entries()) {
+    seedOnce('radio', r.name, () => {
+      if (get('SELECT id FROM radio WHERE name = ?', r.name)) return;
+      run(
+        'INSERT INTO radio (name, genre, stream_url, description, sort_order) VALUES (?, ?, ?, ?, ?)',
+        r.name, r.genre, r.stream_url, r.description || '', r.sort_order || (i + 1) * 10
+      );
+    });
+  }
 }
-
 
 /**
- * Обновление контента до актуальной версии: новости разработчиков,
- * герои по пяти поколениям, рабочие радиостанции, топ-100 треков, FAQ и контакты.
+ * Досеивание контента при старте сервера.
+ * Ничего не удаляет и не обновляет: правки, сделанные в админ-панели, остаются навсегда.
+ * Если какую-то заводскую запись администратор изменил или удалил — она не вернётся.
  */
-const CONTENT_FLAG = 'content_version';
-const CONTENT_VERSION = '3';
-
 export function seedContent() {
   seedContacts();
-
-  const version = get('SELECT value FROM settings WHERE key = ?', CONTENT_FLAG)?.value;
-  if (version === CONTENT_VERSION) return false;
-
-  db.exec('DELETE FROM guide_favorites; DELETE FROM guides; DELETE FROM news; DELETE FROM heroes; DELETE FROM radio;');
-  insertNews();
-  insertGuides();
-  insertHeroes();
-  insertRadio();
-
-  run(
-    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
-    CONTENT_FLAG, CONTENT_VERSION
-  );
+  insertNewsOnce();
+  insertGuidesOnce();
+  insertHeroesOnce();
+  insertRadioOnce();
   return true;
 }
 
