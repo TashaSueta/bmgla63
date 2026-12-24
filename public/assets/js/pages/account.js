@@ -6,7 +6,7 @@
     return;
   }
   let user = state.user;
-  let library = { favorites: [], history: [] };
+  let library = { favorites: [], favoriteGuides: [], history: [] };
 
   const head = document.getElementById('accountHead');
   const favGrid = document.getElementById('favoritesGrid');
@@ -58,13 +58,61 @@
   }
 
   function renderFavorites() {
-    if (!library.favorites.length) {
-      favGrid.innerHTML = `<div class="empty-state">Пока ничего не добавлено. Загляните в <a class="link-emerald" href="/library">библиотеку</a> и нажмите «В избранное».</div>`;
+    const guides = library.favoriteGuides || [];
+    const games = library.favorites || [];
+    if (!guides.length && !games.length) {
+      favGrid.innerHTML = `<div class="empty-state">Пока ничего не добавлено. Откройте <a class="link-emerald" href="/guides">гайд или ивент</a> и нажмите «В избранное» — или загляните в <a class="link-emerald" href="/library">библиотеку игр</a>.</div>`;
       return;
     }
-    favGrid.innerHTML = library.favorites.map((g) => BM.gameCard(g)).join('');
+
+    const guidesBlock = `
+      <div class="fav-block">
+        <div class="section-head" style="margin-bottom:14px">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Гайды и ивенты</span>
+            <h3 class="section-title" style="font-size:1.15rem">Сохранённые страницы</h3>
+          </div>
+        </div>
+        ${guides.length ? `<div class="fav-guides">${guides.map((g) => `
+          <div class="fav-guide">
+            <a href="${BM.esc(g.url)}">
+              <span class="news-tag">${g.kind === 'event' ? 'Ивент' : 'Гайд'}</span>
+              <b>${BM.esc(g.title)}</b>
+              <span class="dim">${BM.esc(g.excerpt || '')}</span>
+            </a>
+            <button class="fav-btn on" data-guide="${BM.esc(g.slug)}" title="Убрать из избранного" aria-label="Убрать из избранного">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.35-7-9a4 4 0 017-2.65A4 4 0 0119 11c0 4.65-7 9-7 9z"/></svg>
+            </button>
+          </div>`).join('')}</div>` : '<div class="empty-state">Гайды пока не добавлены — откройте <a class="link-emerald" href="/guides">гайды и ивенты</a>.</div>'}
+      </div>`;
+
+    const gamesBlock = games.length ? `
+      <div class="fav-block mt-4">
+        <div class="section-head" style="margin-bottom:14px">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Игры</span>
+            <h3 class="section-title" style="font-size:1.15rem">Игры в избранном</h3>
+          </div>
+        </div>
+        <div class="cards-panel-grid">${games.map((g) => BM.gameCard(g)).join('')}</div>
+      </div>` : '';
+
+    favGrid.innerHTML = guidesBlock + gamesBlock;
     BM.reveal(favGrid);
   }
+
+  favGrid.addEventListener('click', async (e) => {
+    const btn = e.target.closest('.fav-btn[data-guide]');
+    if (!btn) return;
+    e.preventDefault();
+    try {
+      await BM.api(`/api/guides/${encodeURIComponent(btn.dataset.guide)}/favorite`, { method: 'POST' });
+      BM.toast('Гайд убран из избранного');
+      loadLibrary();
+    } catch (err) {
+      BM.toast(err.message, 'err');
+    }
+  });
 
   function renderHistory() {
     if (!library.history.length) {
@@ -85,14 +133,51 @@
   async function loadLibrary() {
     try {
       const data = await BM.api('/api/me/library');
-      library = { favorites: data.favorites || [], history: data.history || [] };
-      document.getElementById('favCount').textContent = library.favorites.length;
+      library = {
+        favorites: data.favorites || [],
+        favoriteGuides: data.favoriteGuides || [],
+        history: data.history || []
+      };
+      document.getElementById('favCount').textContent = library.favoriteGuides.length + library.favorites.length;
       document.getElementById('playedCount').textContent = library.history.length;
       renderFavorites();
       renderHistory();
     } catch (err) {
       BM.toast(err.message, 'err');
     }
+  }
+
+  /* ---------- пять готовых аватаров ---------- */
+  const presetsBox = document.getElementById('avatarPresets');
+  const presets = BM.state?.avatarPresets || [];
+  if (presetsBox && presets.length) {
+    presetsBox.innerHTML = `
+      <div class="field">
+        <label>Готовые аватары</label>
+        <div class="avatar-presets">
+          ${presets.map((preset) => `
+            <button type="button" class="avatar-preset ${user.avatar === preset.url ? 'active' : ''}" data-preset="${BM.esc(preset.id)}" title="${BM.esc(preset.label)}">
+              <img src="${BM.esc(preset.url)}" alt="${BM.esc(preset.label)}" loading="lazy">
+              <span>${BM.esc(preset.label)}</span>
+            </button>`).join('')}
+        </div>
+        <div class="hint">Выберите один из пяти — или загрузите своё изображение ниже.</div>
+      </div>`;
+    presetsBox.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-preset]');
+      if (!btn) return;
+      try {
+        const data = await BM.api('/api/me/avatar/preset', { method: 'POST', body: { preset: btn.dataset.preset } });
+        user.avatar = data.avatar;
+        BM.state.user.avatar = data.avatar;
+        presetsBox.querySelectorAll('.avatar-preset').forEach((el) => el.classList.toggle('active', el === btn));
+        renderHead();
+        BM.mountHeader();
+        BM.toast('Аватар обновлён');
+      } catch (err) {
+        BM.toast(err.message, 'err');
+      }
+    });
   }
 
   /* вкладки */

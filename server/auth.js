@@ -41,12 +41,17 @@ export function destroySession(token) {
 export function userFromToken(token) {
   if (!token) return null;
   const row = get(
-    `SELECT u.id, u.username, u.email, u.display_name, u.avatar, u.bio, u.role, u.created_at
+    `SELECT u.id, u.username, u.email, u.display_name, u.avatar, u.bio, u.role, u.created_at, u.blocked
        FROM sessions s JOIN users u ON u.id = s.user_id
       WHERE s.token_hash = ? AND s.expires_at > ?`,
     tokenHash(token), nowIso()
   );
-  return row || null;
+  /* заблокированный пользователь выкидывается из сессии */
+  if (!row || row.blocked) {
+    if (row) run('DELETE FROM sessions WHERE user_id = ?', row.id);
+    return null;
+  }
+  return row;
 }
 
 export function publicUser(user) {
@@ -60,7 +65,11 @@ export function publicUser(user) {
     bio: user.bio || '',
     role: user.role,
     createdAt: user.created_at,
-    isAdmin: user.role === 'admin'
+    isAdmin: user.role === 'admin',
+    isModerator: user.role === 'moderator',
+    isStaff: user.role === 'admin' || user.role === 'moderator',
+    blocked: !!user.blocked,
+    blockedReason: user.blocked_reason || ''
   };
 }
 

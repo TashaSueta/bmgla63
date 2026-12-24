@@ -198,10 +198,10 @@
       .join('');
 
     const searchForm = (cls) => `
-      <form class="search ${cls}" action="/library" method="get" role="search">
+      <form class="search ${cls}" action="/library" method="get" role="search" autocomplete="off">
         <span class="icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
-        <input type="search" name="search" placeholder="Найти игру…" aria-label="Поиск игр" autocomplete="off">
-        <kbd>/</kbd>
+        <input type="search" name="search" placeholder="Поиск: игра, гайд…" aria-label="Поиск по сайту" autocomplete="off">
+        <div class="search-suggest" role="listbox" hidden></div>
       </form>`;
 
     const authArea = user
@@ -235,14 +235,15 @@
       </header>
 
       <div class="mobile-menu" id="mobileMenu">
-        <form class="search mobile-search" action="/library" method="get" role="search">
+        <form class="search mobile-search" action="/library" method="get" role="search" autocomplete="off">
           <span class="icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
-          <input type="search" name="search" placeholder="Найти игру…" aria-label="Поиск игр">
+          <input type="search" name="search" placeholder="Поиск: игра, гайд…" aria-label="Поиск по сайту" autocomplete="off">
+          <div class="search-suggest" role="listbox" hidden></div>
         </form>
         ${NAV.map((i) => `<a href="${BM.esc(i.href)}">${BM.esc(i.label)}<span class="dim">→</span></a>`).join('')}
         ${user
           ? `<a href="/account">Личный кабинет<span class="dim">→</span></a>
-             ${user.isAdmin ? '<a href="/admin">Админ-панель<span class="dim">→</span></a>' : ''}
+             ${user.isStaff ? `<a href="/admin">${user.isAdmin ? 'Админ' : 'Модерация'}-панель<span class="dim">→</span></a>` : ''}
              <button class="btn btn-ghost mt-2" id="logoutMobile" style="width:100%">Выйти</button>`
           : `<div class="flex gap-1 mt-2"><a class="btn btn-primary" style="flex:1" href="/register">Регистрация</a><a class="btn btn-ghost" style="flex:1" href="/login">Войти</a></div>`}
       </div>
@@ -253,7 +254,7 @@
         <a href="/account">Профиль и библиотека</a>
         <a href="/account#favorites">Избранное</a>
         <a href="/account#history">Недавно играли</a>
-        ${user.isAdmin ? '<div class="divider"></div><div class="menu-head">Владелец</div><a href="/admin">Админ-панель</a>' : ''}
+        ${user.isStaff ? `<div class="divider"></div><div class="menu-head">${user.isAdmin ? 'Владелец' : 'Модерация'}</div><a href="/admin">${user.isAdmin ? 'Админ' : 'Модерация'}-панель</a>` : ''}
         <div class="divider"></div>
         <button id="logoutBtn">Выйти из аккаунта</button>
       </div>` : ''}
@@ -289,6 +290,9 @@
     };
     document.getElementById('logoutBtn')?.addEventListener('click', logout);
     document.getElementById('logoutMobile')?.addEventListener('click', logout);
+
+    // подсказки поиска
+    document.querySelectorAll('.search').forEach((form) => BM.bindSearch(form));
 
     // горячая клавиша поиска
     document.addEventListener('keydown', (e) => {
@@ -500,6 +504,335 @@
     };
   };
 
+  /* ---------- подсказки поиска ---------- */
+  BM.bindSearch = function (form) {
+    const input = form.querySelector('input[name="search"]');
+    const box = form.querySelector('.search-suggest');
+    if (!input || !box) return;
+    let timer = null;
+    let items = [];
+    let active = -1;
+
+    const close = () => {
+      box.classList.remove('open');
+      box.hidden = true;
+      box.innerHTML = '';
+      items = [];
+      active = -1;
+    };
+
+    const draw = () => {
+      if (!items.length) return close();
+      box.hidden = false;
+      box.innerHTML = items.map((item, i) => `
+        <a class="ss-item ${i === active ? 'active' : ''}" href="${BM.esc(item.url)}" data-i="${i}">
+          <span class="ss-type">${BM.esc(item.type)}</span>
+          <span class="ss-title">${BM.esc(item.title)}</span>
+          <span class="ss-meta">${BM.esc(item.meta || '')}</span>
+        </a>`).join('');
+      box.classList.add('open');
+    };
+
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      const q = input.value.trim();
+      if (q.length < 2) return close();
+      timer = setTimeout(async () => {
+        try {
+          const data = await BM.api(`/api/suggest?q=${encodeURIComponent(q)}`);
+          items = data.items || [];
+          active = -1;
+          draw();
+        } catch { close(); }
+      }, 160);
+    });
+
+    input.addEventListener('keydown', (e) => {
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') { e.preventDefault(); active = Math.min(items.length - 1, active + 1); draw(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); active = Math.max(0, active - 1); draw(); }
+      else if (e.key === 'Enter' && active >= 0) { e.preventDefault(); location.href = items[active].url; }
+      else if (e.key === 'Escape') close();
+    });
+
+    box.addEventListener('mousedown', (e) => {
+      const link = e.target.closest('[data-i]');
+      if (!link) return;
+      e.preventDefault();
+      location.href = items[Number(link.dataset.i)].url;
+    });
+
+    input.addEventListener('blur', () => setTimeout(close, 160));
+    document.addEventListener('click', (e) => { if (!form.contains(e.target)) close(); });
+    form.addEventListener('submit', close);
+  };
+
+  /* ---------- медиаплеер: музыка и радио ---------- */
+  const LS_KEY = 'bm-player';
+
+  BM.media = {
+    audio: null,
+    tracks: [],
+    radios: [],
+    mode: 'music',
+    ti: 0,
+    ri: 0,
+    playing: false,
+    ready: false,
+    loading: false,
+    subs: [],
+
+    load() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+        if (saved.mode === 'radio' || saved.mode === 'music') this.mode = saved.mode;
+        this.ti = Number(saved.ti) || 0;
+        this.ri = Number(saved.ri) || 0;
+      } catch {}
+    },
+    save() {
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ mode: this.mode, ti: this.ti, ri: this.ri })); } catch {}
+    },
+
+    ensure() {
+      if (!this.audio) {
+        this.audio = new Audio();
+        this.audio.preload = 'none';
+        this.audio.volume = 0.8;
+        this.audio.addEventListener('ended', () => this.next());
+        this.audio.addEventListener('playing', () => { this.playing = true; this.emit(); });
+        this.audio.addEventListener('pause', () => { this.playing = false; this.emit(); });
+        this.audio.addEventListener('error', () => {
+          if (!this.audio.dataset.src) return;
+          this.playing = false;
+          BM.toast('Поток недоступен. Попробуйте другой трек или станцию.', 'err');
+          this.emit();
+        });
+      }
+      return this.audio;
+    },
+
+    subscribe(fn) { this.subs.push(fn); return () => { this.subs = this.subs.filter((f) => f !== fn); }; },
+    emit() { const state = this.state(); for (const fn of [...this.subs]) { try { fn(state); } catch {} } },
+
+    state() {
+      const track = this.tracks[this.ti] || null;
+      const radio = this.radios[this.ri] || null;
+      return {
+        mode: this.mode,
+        playing: this.playing,
+        track,
+        radio,
+        tracks: this.tracks,
+        radios: this.radios,
+        loading: this.loading,
+        missingAudio: this.mode === 'music' && !!track && !track.audioUrl
+      };
+    },
+
+    async init() {
+      if (this.ready || this.loading) return;
+      this.loading = true;
+      this.emit();
+      this.load();
+      const [tracks, radio] = await Promise.all([
+        BM.api('/api/tracks').catch(() => ({ tracks: [] })),
+        BM.api('/api/radio').catch(() => ({ stations: [] }))
+      ]);
+      this.tracks = tracks.tracks || [];
+      this.radios = radio.stations || [];
+      this.ready = true;
+      this.loading = false;
+      if (this.ti >= this.tracks.length) this.ti = 0;
+      if (this.ri >= this.radios.length) this.ri = 0;
+      this.emit();
+    },
+
+    async play() {
+      await this.init();
+      const audio = this.ensure();
+      if (this.mode === 'radio') {
+        const station = this.radios[this.ri];
+        if (!station) return;
+        if (audio.dataset.src !== station.url) {
+          audio.src = station.url;
+          audio.dataset.src = station.url;
+        }
+      } else {
+        const track = this.tracks[this.ti];
+        if (!track) return;
+        if (!track.audioUrl) {
+          BM.toast('У трека не задан аудиопоток — открываем поиск трека', 'err');
+          if (track.linkUrl) window.open(track.linkUrl, '_blank', 'noopener');
+          this.playing = false;
+          this.emit();
+          return;
+        }
+        if (audio.dataset.src !== track.audioUrl) {
+          audio.src = track.audioUrl;
+          audio.dataset.src = track.audioUrl;
+        }
+      }
+      try {
+        await audio.play();
+        this.playing = true;
+      } catch {
+        this.playing = false;
+        BM.toast('Браузер не дал включить звук — нажмите ещё раз', 'err');
+      }
+      this.emit();
+    },
+
+    pause() {
+      this.ensure().pause();
+      this.playing = false;
+      this.emit();
+    },
+
+    toggle() { return this.playing ? this.pause() : this.play(); },
+
+    shift(delta) {
+      if (this.mode === 'radio') {
+        if (!this.radios.length) return;
+        this.ri = (this.ri + delta + this.radios.length) % this.radios.length;
+      } else {
+        if (!this.tracks.length) return;
+        this.ti = (this.ti + delta + this.tracks.length) % this.tracks.length;
+      }
+      this.save();
+      if (this.playing) return this.play();
+      this.emit();
+    },
+
+    next() { return this.shift(1); },
+    prev() { return this.shift(-1); },
+
+    setMode(mode) {
+      if (mode !== 'music' && mode !== 'radio') return;
+      if (this.mode === mode) return;
+      this.pause();
+      this.mode = mode;
+      this.save();
+      this.emit();
+    },
+
+    selectTrack(index) {
+      this.mode = 'music';
+      this.ti = Number(index) || 0;
+      this.save();
+      this.playing = false;
+      this.emit();
+      return this.play();
+    },
+
+    selectRadio(index) {
+      this.mode = 'radio';
+      this.ri = Number(index) || 0;
+      this.save();
+      this.playing = false;
+      this.emit();
+      return this.play();
+    }
+  };
+
+  const ICONS = {
+    play: '<path d="M8 5v14l11-7z"/>',
+    pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
+    prev: '<path d="M18 5v14l-9-7 9-7zM6 5h2v14H6z"/>',
+    next: '<path d="M6 5v14l9-7-9-7zM16 5h2v14h-2z"/>',
+    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/>'
+  };
+
+  /* ---------- мини-плеер сбоку ---------- */
+  BM.mountDock = function () {
+    if (document.getElementById('bmDock')) return;
+    if (location.pathname.startsWith('/play')) return;
+
+    const dock = document.createElement('aside');
+    dock.className = 'dock';
+    dock.id = 'bmDock';
+    dock.innerHTML = `
+      <button class="dock-toggle" id="dockToggle" aria-expanded="false" aria-label="Музыка и радио">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">${ICONS.music}</svg>
+        <span class="dock-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+      </button>
+      <div class="dock-panel" id="dockPanel">
+        <div class="dock-tabs">
+          <button data-mode="music" class="active">Музыка</button>
+          <button data-mode="radio">Радио</button>
+        </div>
+        <div class="dock-now">
+          <div class="dock-title" id="dockTitle">Загрузка…</div>
+          <div class="dock-sub" id="dockSub">Топ-100 треков</div>
+        </div>
+        <div class="dock-controls">
+          <button class="dock-btn" data-act="prev" aria-label="Предыдущий"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">${ICONS.prev}</svg></button>
+          <button class="dock-btn dock-play" data-act="play" id="dockPlay" aria-label="Играть"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">${ICONS.play}</svg></button>
+          <button class="dock-btn" data-act="next" aria-label="Следующий"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">${ICONS.next}</svg></button>
+        </div>
+        <select class="dock-select" id="dockSelect" aria-label="Выбор трека или станции"></select>
+        <div class="dock-note" id="dockNote"></div>
+      </div>`;
+    document.body.appendChild(dock);
+
+    const toggle = dock.querySelector('#dockToggle');
+    const panel = dock.querySelector('#dockPanel');
+    const title = dock.querySelector('#dockTitle');
+    const sub = dock.querySelector('#dockSub');
+    const select = dock.querySelector('#dockSelect');
+    const note = dock.querySelector('#dockNote');
+    const playBtn = dock.querySelector('#dockPlay');
+
+    const setOpen = (open) => {
+      dock.classList.toggle('open', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      if (open) BM.media.init();
+    };
+    toggle.addEventListener('click', () => setOpen(!dock.classList.contains('open')));
+
+    dock.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => { BM.media.setMode(btn.dataset.mode); });
+    });
+    dock.querySelectorAll('[data-act]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.act;
+        if (act === 'play') BM.media.toggle();
+        if (act === 'next') BM.media.next();
+        if (act === 'prev') BM.media.prev();
+      });
+    });
+    select.addEventListener('change', () => {
+      if (BM.media.mode === 'radio') BM.media.selectRadio(Number(select.value));
+      else BM.media.selectTrack(Number(select.value));
+    });
+
+    const render = (state) => {
+      dock.classList.toggle('playing', state.playing);
+      dock.querySelectorAll('[data-mode]').forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === state.mode));
+      playBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">${state.playing ? ICONS.pause : ICONS.play}</svg>`;
+
+      if (state.mode === 'radio') {
+        const station = state.radio;
+        title.textContent = station ? station.name : (state.loading ? 'Загрузка…' : 'Нет станций');
+        sub.textContent = station ? station.genre : 'Радио онлайн';
+        select.innerHTML = state.radios.map((s, i) => `<option value="${i}" ${i === BM.media.ri ? 'selected' : ''}>${BM.esc(s.name)}</option>`).join('');
+        note.textContent = '';
+      } else {
+        const track = state.track;
+        title.textContent = track ? `${track.artist} — ${track.title}` : (state.loading ? 'Загрузка…' : 'Плейлист пуст');
+        sub.textContent = track ? `Топ-100 · №${track.index}` : 'Топ-100 треков';
+        select.innerHTML = state.tracks.map((t, i) => `<option value="${i}" ${i === BM.media.ti ? 'selected' : ''}>${BM.esc(t.artist)} — ${BM.esc(t.title)}</option>`).join('');
+        note.innerHTML = state.missingAudio
+          ? (track && track.linkUrl ? `<a href="${BM.esc(track.linkUrl)}" target="_blank" rel="noopener">Открыть трек ↗</a>` : 'Аудиопоток не задан')
+          : '';
+      }
+    };
+
+    BM.media.subscribe(render);
+    render(BM.media.state());
+    BM.media.init();
+  };
+
   BM.param = (name) => new URLSearchParams(location.search).get(name);
 
   BM.qs = (sel, root = document) => root.querySelector(sel);
@@ -509,6 +842,7 @@
     BM.mountHeader();
     BM.mountFooter();
     BM.applyTexts();
+    BM.mountDock();
     BM.reveal();
     return BM.state;
   })();

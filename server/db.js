@@ -170,6 +170,37 @@ CREATE TABLE IF NOT EXISTS settings (
 );
 
 /* ---------- конструктор сайта ---------- */
+CREATE TABLE IF NOT EXISTS guide_favorites (
+  user_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  guide_id  INTEGER NOT NULL REFERENCES guides(id) ON DELETE CASCADE,
+  added_at  TEXT NOT NULL,
+  PRIMARY KEY (user_id, guide_id)
+);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  text       TEXT NOT NULL,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tracks (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  artist     TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  audio_url  TEXT,
+  link_url   TEXT,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  active     INTEGER NOT NULL DEFAULT 1
+);
+
+CREATE TABLE IF NOT EXISTS faq (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  question   TEXT NOT NULL,
+  answer     TEXT NOT NULL,
+  sort_order INTEGER NOT NULL DEFAULT 100
+);
+
 CREATE TABLE IF NOT EXISTS site_sections (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   key        TEXT NOT NULL UNIQUE,
@@ -216,6 +247,22 @@ CREATE INDEX IF NOT EXISTS idx_news_date ON news(published_at);
 `;
 
 db.exec(SCHEMA);
+
+/* мягкие миграции новых колонок */
+{
+  const userCols = db.prepare('PRAGMA table_info(users)').all().map((c) => c.name);
+  if (!userCols.includes('blocked')) {
+    db.exec("ALTER TABLE users ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!userCols.includes('blocked_reason')) db.exec('ALTER TABLE users ADD COLUMN blocked_reason TEXT');
+  if (!userCols.includes('blocked_at')) db.exec('ALTER TABLE users ADD COLUMN blocked_at TEXT');
+
+  const heroCols = db.prepare('PRAGMA table_info(heroes)').all().map((c) => c.name);
+  if (!heroCols.includes('skills')) db.exec("ALTER TABLE heroes ADD COLUMN skills TEXT NOT NULL DEFAULT '[]'");
+  if (!heroCols.includes('useful')) db.exec("ALTER TABLE heroes ADD COLUMN useful TEXT NOT NULL DEFAULT ''");
+  if (!heroCols.includes('fragments')) db.exec("ALTER TABLE heroes ADD COLUMN fragments TEXT NOT NULL DEFAULT ''");
+  if (!heroCols.includes('rarity')) db.exec("ALTER TABLE heroes ADD COLUMN rarity TEXT NOT NULL DEFAULT 'Обычный'");
+}
 
 /* мягкая миграция: поисковое поле */
 {

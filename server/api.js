@@ -10,8 +10,17 @@ import { nowPlaying } from './radio.js';
 import { saveImage, AVATAR_MAX } from './storage.js';
 import { normalizeSearch } from './search.js';
 import { readSite } from './site.js';
+import { readContacts } from './contacts.js';
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[a-zA-Zа-яА-Я]{2,}$/;
+
+export const AVATAR_PRESETS = [
+  { id: 'polyarnik', url: '/assets/img/avatars/polyarnik.svg', label: 'Полярник' },
+  { id: 'iskra', url: '/assets/img/avatars/iskra.svg', label: 'Искра' },
+  { id: 'metel', url: '/assets/img/avatars/metel.svg', label: 'Метель' },
+  { id: 'topka', url: '/assets/img/avatars/topka.svg', label: 'Топка' },
+  { id: 'signal', url: '/assets/img/avatars/signal.svg', label: 'Сигнал' }
+];
 const SESSION_COOKIE = 'bm_session';
 
 /* ---------- лимитер для публичных форм ---------- */
@@ -52,13 +61,156 @@ export const apiRoutes = [
         users: get('SELECT COUNT(*) c FROM users').c,
         news: get('SELECT COUNT(*) c FROM news WHERE published = 1').c
       };
-      return { user: publicUser(ctx.user), genres: GENRES, stats, site: readSite() };
+      return { user: publicUser(ctx.user), genres: GENRES, stats, site: readSite(), avatarPresets: AVATAR_PRESETS };
     }
   },
 
   {
     method: 'GET', path: '/api/site',
     handler: () => readSite()
+  },
+
+  /* ---------- подсказки поиска ---------- */
+  {
+    method: 'GET', path: '/api/suggest',
+    handler: (ctx) => {
+      const raw = String(ctx.query.q || '').trim();
+      const q = normalizeSearch(raw).slice(0, 60);
+      if (q.length < 2) return { items: [] };
+
+      /* каждое слово запроса должно встретиться — «игра то» найдёт «Топку» */
+      const words = q.split(' ').filter(Boolean).slice(0, 4);
+      const like = `%${q}%`;
+      const prefix = `${words[0]}%`;
+      const gameWhere = words.map(() => 'search_text LIKE ?').join(' AND ');
+      const gameParams = words.map((word) => `%${word}%`);
+      const titleWhere = words.map(() => "replace(lower(title), 'ё', 'е') LIKE ?").join(' AND ');
+
+      const orWhere = words.map(() => 'search_text LIKE ?').join(' OR ');
+      const candidates = all(
+        `SELECT slug, title, genre, cover, search_text, plays FROM games
+          WHERE published = 1 AND ((${gameWhere}) OR (${orWhere}))
+          ORDER BY plays DESC LIMIT 120`,
+        ...gameParams, ...gameParams
+      );
+
+      /* «игра то» → «Топка»: слово в начале названия весит больше, чем в описании */
+      const scoreGame = (row) => {
+        const title = normalizeSearch(row.title);
+        const text = row.search_text || '';
+        let score = 0;
+        for (const word of words) {
+          if (title.startsWith(word)) score += 8;
+          else if (title.includes(` ${word}`)) score += 5;
+          else if (title.includes(word)) score += 3;
+          else if (text.includes(word)) score += 1;
+        }
+        if (words.every((word) => text.includes(word))) score += 2;
+        return score;
+      };
+
+      const games = candidates
+        .map((row) => ({ row, score: scoreGame(row) }))
+        .filter((item) => item.score > 0)
+        .sort((a, b) => b.score - a.score || b.row.plays - a.row.plays)
+        .slice(0, 6)
+        .map(({ row }) => ({ type: 'Игра', title: row.title, meta: row.genre, url: `/game/${row.slug}`, cover: row.cover }));
+
+      const guides = all(
+        `SELECT slug, title, kind FROM guides
+          WHERE published = 1 AND ${titleWhere}
+          ORDER BY published_at DESC LIMIT 3`,
+        ...gameParams
+      ).map((row) => ({
+        type: row.kind === 'event' ? 'Ивент' : 'Гайд',
+        title: row.title,
+        meta: row.kind === 'event' ? 'Событие' : 'Инструкция',
+        url: `/guides/${row.slug}`
+      }));
+
+      const news = all(
+        `SELECT slug, title, tag FROM news
+          WHERE published = 1 AND ${titleWhere}
+          ORDER BY published_at DESC LIMIT 2`,
+        ...gameParams
+      ).map((row) => ({ type: 'Новость', title: row.title, meta: row.tag, url: `/news/${row.slug}` }));
+
+      return { items: [...games, ...guides, ...news].slice(0, 10) };
+    }
+  },
+
+  /* ---------- чат станции ---------- */
+  {
+    method: 'GET', path: '/api/chat',
+    handler: () => ({
+      messages: all(
+        `SELECT m.id, m.text, m.created_at, u.id AS user_id, u.username, u.display_name, u.avatar, u.role
+           FROM chat_messages m JOIN users u ON u.id = m.user_id
+          ORDER BY m.id DESC LIMIT 60`
+      ).reverse().map((row) => ({
+        id: row.id,
+        text: row.text,
+        createdAt: row.created_at,
+        user: {
+          id: row.user_id,
+          username: row.username,
+          displayName: row.display_name || row.username,
+          avatar: row.avatar,
+          isAdmin: row.role === 'admin',
+          isModerator: row.role === 'moderator'
+        }
+      }))
+    })
+  },
+  {
+    method: 'POST', path: '/api/chat',
+    handler: (ctx) => {
+      const user = requireUser(ctx);
+      if (!hitLimit(`chat:${user.id}`, 12, 60 * 1000)) {
+        throw new HttpError(429, 'Слишком часто. Дайте другим написать пару слов.');
+      }
+      const text = String(ctx.body.text || '').trim().replace(/\s{3,}/g, '  ');
+      if (text.length < 1) throw new HttpError(400, 'Сообщение пустое');
+      if (text.length > 600) throw new HttpError(400, 'Сообщение длиннее 600 символов');
+      const res = run(
+        'INSERT INTO chat_messages (user_id, text, created_at) VALUES (?, ?, ?)',
+        user.id, text, nowIso()
+      );
+      return {
+        message: {
+          id: Number(res.lastInsertRowid),
+          text,
+          createdAt: nowIso(),
+          user: {
+            id: user.id,
+            username: user.username,
+            displayName: user.display_name || user.username,
+            avatar: user.avatar,
+            isAdmin: user.role === 'admin',
+            isModerator: user.role === 'moderator'
+          }
+        }
+      };
+    }
+  },
+
+  /* ---------- музыка и контакты ---------- */
+  {
+    method: 'GET', path: '/api/tracks',
+    handler: () => ({
+      tracks: all('SELECT * FROM tracks WHERE active = 1 ORDER BY sort_order ASC, id ASC').map((row, i) => ({
+        id: row.id,
+        index: i + 1,
+        artist: row.artist,
+        title: row.title,
+        audioUrl: row.audio_url || null,
+        linkUrl: row.link_url || null
+      }))
+    })
+  },
+  {
+    method: 'GET', path: '/api/contacts',
+    handler: () => readContacts()
   },
 
   /* ---------- игры ---------- */
@@ -211,6 +363,9 @@ export const apiRoutes = [
         noteLoginFail(key);
         throw new HttpError(401, 'Неверный логин или пароль');
       }
+      if (user.blocked) {
+        throw new HttpError(403, `Аккаунт заблокирован. ${user.blocked_reason ? 'Причина: ' + user.blocked_reason : 'Обратитесь к администрации через форму контактов.'}`);
+      }
       noteLoginSuccess(key);
       const { token, expires } = createSession(user.id, ctx.req.headers['user-agent']);
       setCookie(ctx.res, SESSION_COOKIE, token, { maxAge: 30 * 86400 });
@@ -260,6 +415,16 @@ export const apiRoutes = [
     }
   },
   {
+    method: 'POST', path: '/api/me/avatar/preset',
+    handler: (ctx) => {
+      const user = requireUser(ctx);
+      const preset = AVATAR_PRESETS.find((item) => item.id === String(ctx.body.preset || ''));
+      if (!preset) throw new HttpError(400, 'Такого аватара нет');
+      run('UPDATE users SET avatar = ? WHERE id = ?', preset.url, user.id);
+      return { avatar: preset.url };
+    }
+  },
+  {
     method: 'POST', path: '/api/me/password',
     handler: (ctx) => {
       const user = requireUser(ctx);
@@ -305,15 +470,15 @@ export const apiRoutes = [
         params.push(ctx.query.kind);
       }
       sql += ' ORDER BY CASE kind WHEN \'event\' THEN 0 ELSE 1 END, published_at DESC';
-      return { guides: all(sql, ...params).map((r) => serializeGuide(r)) };
+      return { guides: all(sql, ...params).map((r) => serializeGuide(r, { user: ctx.user })) };
     }
   },
   {
     method: 'GET', path: '/api/guides/:slug',
     handler: (ctx) => {
       const row = get('SELECT * FROM guides WHERE slug = ?', ctx.params.slug);
-      if (!row || (!row.published && ctx.user?.role !== 'admin')) throw new HttpError(404, 'Материал не найден');
-      return { item: serializeGuide(row, { full: true }) };
+      if (!row || (!row.published && !ctx.user?.isStaff)) throw new HttpError(404, 'Материал не найден');
+      return { item: serializeGuide(row, { full: true, user: ctx.user }) };
     }
   },
   {
@@ -335,6 +500,22 @@ export const apiRoutes = [
       if (!station) throw new HttpError(404, 'Станция не найдена');
       const title = await nowPlaying(station.stream_url);
       return { title, station: serializeRadio(station) };
+    }
+  },
+
+  {
+    method: 'POST', path: '/api/guides/:slug/favorite',
+    handler: (ctx) => {
+      const user = requireUser(ctx);
+      const row = get('SELECT id FROM guides WHERE slug = ?', ctx.params.slug);
+      if (!row) throw new HttpError(404, 'Материал не найден');
+      const existing = get('SELECT 1 AS x FROM guide_favorites WHERE user_id = ? AND guide_id = ?', user.id, row.id);
+      if (existing) {
+        run('DELETE FROM guide_favorites WHERE user_id = ? AND guide_id = ?', user.id, row.id);
+        return { ok: true, favorited: false };
+      }
+      run('INSERT INTO guide_favorites (user_id, guide_id, added_at) VALUES (?, ?, ?)', user.id, row.id, nowIso());
+      return { ok: true, favorited: true };
     }
   },
 

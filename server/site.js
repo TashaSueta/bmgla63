@@ -23,33 +23,42 @@ export const DEFAULT_SECTIONS = [
     visible: 1, sortOrder: 10, builtin: 1
   },
   {
-    key: 'popular', kind: 'block', title: 'Популярные игры', eyebrow: 'Сейчас играют',
-    subtitle: 'Самые запускаемые игры платформы. Все работают в браузере — на компьютере и на телефоне.',
-    linkHref: '/library?sort=popular', linkLabel: 'Библиотека игр →',
+    key: 'news', kind: 'block', title: 'Новости дня', eyebrow: 'Станция жива',
+    subtitle: 'Обновления игры, ивенты и заметки команды — коротко и по делу.',
+    linkHref: '/news', linkLabel: 'Все новости →',
     visible: 1, sortOrder: 20, builtin: 1
+  },
+  {
+    key: 'guides-new', kind: 'block', title: 'Недавно добавленные гайды', eyebrow: 'Свежие гайды и ивенты',
+    subtitle: 'Инструкции и события, которые появились на станции последними. Гайды можно добавлять в избранное.',
+    linkHref: '/guides', linkLabel: 'Все гайды →',
+    visible: 1, sortOrder: 30, builtin: 1
+  },
+  {
+    key: 'promo', kind: 'block', title: '', eyebrow: '',
+    visible: 1, sortOrder: 40, builtin: 1
+  },
+  {
+    key: 'chat', kind: 'block', title: 'Чат станции', eyebrow: 'Живой эфир',
+    subtitle: 'Пишут реальные выжившие: можно спросить совета, найти напарника или просто погреться у экрана.',
+    visible: 1, sortOrder: 50, builtin: 1
   },
   {
     key: 'collections', kind: 'block', title: 'Подборки', eyebrow: '',
     subtitle: 'Быстрый вход в библиотеку по настроению и жанру.',
-    visible: 1, sortOrder: 30, builtin: 1
-  },
-  {
-    key: 'new', kind: 'block', title: 'Недавно добавленные', eyebrow: 'Новинки библиотеки',
-    subtitle: 'Свежие игры, которые появились на станции совсем недавно.',
-    linkHref: '/library?sort=new', linkLabel: 'Все новинки →',
-    visible: 1, sortOrder: 40, builtin: 1
+    visible: 1, sortOrder: 60, builtin: 1
   },
   {
     key: 'featured', kind: 'block', title: 'Рекомендуем', eyebrow: 'Выбор редакции',
     subtitle: 'Три игры, с которых стоит начать знакомство со станцией.',
     linkHref: '/library?section=featured', linkLabel: 'Все рекомендации →',
-    visible: 1, sortOrder: 50, builtin: 1
+    visible: 1, sortOrder: 70, builtin: 1
   },
   {
-    key: 'news', kind: 'block', title: 'Новости дня', eyebrow: 'Станция жива',
-    subtitle: '',
-    linkHref: '/news', linkLabel: 'Все новости →',
-    visible: 1, sortOrder: 60, builtin: 1
+    key: 'popular', kind: 'block', title: 'Популярные игры', eyebrow: 'Сейчас играют',
+    subtitle: 'Самые запускаемые игры платформы. Все работают в браузере — на компьютере и на телефоне.',
+    linkHref: '/library?sort=popular', linkLabel: 'Библиотека игр →',
+    visible: 1, sortOrder: 80, builtin: 1
   }
 ];
 
@@ -74,9 +83,19 @@ export const DEFAULT_TEXTS = [
   { key: 'home.radio.title', label: 'Радио: подпись блока', page: 'Главная', value: 'Радио онлайн' },
   { key: 'home.radio.hint', label: 'Радио: подсказка', page: 'Главная', value: 'Поток может не работать в вашей сети — выберите другую станцию' },
   { key: 'home.stat.games', label: 'Статистика: игры', page: 'Главная', value: 'игр в библиотеке' },
-  { key: 'home.stat.plays', label: 'Статистика: запуски', page: 'Главная', value: 'запусков игр' },
   { key: 'home.stat.users', label: 'Статистика: пользователи', page: 'Главная', value: 'выживших на станции' },
   { key: 'home.stat.temp', label: 'Статистика: температура', page: 'Главная', value: 'средняя температура' },
+  { key: 'home.promo.smile', label: 'Промо: смайлик', page: 'Главная', value: '👌' },
+  { key: 'home.promo.title', label: 'Промо: заголовок', page: 'Главная', value: 'Зарегистрируйся на данном сайте' },
+  { key: 'home.promo.text', label: 'Промо: текст', page: 'Главная', kind: 'textarea', value: 'Зарегистрируйся на данном сайте, чтобы добавлять в избранное гайды (информацию по ивентам и др.) и игры — они сохранятся в личном кабинете.' },
+  { key: 'home.promo.cta', label: 'Промо: текст кнопки', page: 'Главная', value: 'Создать аккаунт' },
+  { key: 'home.promo.cta2', label: 'Промо: вторая кнопка', page: 'Главная', value: 'Войти' },
+  { key: 'home.chat.placeholder', label: 'Чат: поле ввода', page: 'Главная', value: 'Написать в чат станции…' },
+  { key: 'home.chat.send', label: 'Чат: кнопка отправки', page: 'Главная', value: 'Отправить' },
+  { key: 'home.chat.guest', label: 'Чат: текст для гостей', page: 'Главная', value: 'Писать в чат могут только зарегистрированные выжившие. Войдите или создайте аккаунт — это займёт минуту.' },
+  { key: 'home.chat.empty', label: 'Чат: пустой чат', page: 'Главная', value: 'Пока тихо. Напишите первое сообщение — и станция ответит.' },
+  { key: 'home.playlist.title', label: 'Плейлист: заголовок', page: 'Главная', value: 'Топ-100 треков России' },
+  { key: 'home.playlist.sub', label: 'Плейлист: подпись', page: 'Главная', value: 'Популярное на сегодня · обновляется администрацией' },
 
   /* библиотека */
   { key: 'library.eyebrow', label: 'Надзаголовок', page: 'Библиотека игр', value: 'Каталог платформы' },
@@ -197,7 +216,7 @@ export function readSiteForAdmin() {
 /* ---------- наполнение по умолчанию ---------- */
 
 const SEED_FLAG = 'site_seed_version';
-const SEED_VERSION = '2';
+const SEED_VERSION = '3';
 
 let sectionOrder = 100;
 function insertSection(section) {
@@ -230,7 +249,23 @@ export function seedSite() {
   const version = get('SELECT value FROM settings WHERE key = ?', SEED_FLAG)?.value;
   if (version === SEED_VERSION) return false;
 
+  /* v3: вместо блока новинок игр — блок свежих гайдов, новый порядок, промо и чат */
+  const legacyNew = get("SELECT id FROM site_sections WHERE key = 'new' AND kind = 'block'");
+  if (legacyNew) run("UPDATE site_sections SET key = 'guides-new' WHERE id = ?", legacyNew.id);
+
   for (const section of DEFAULT_SECTIONS) insertSection(section);
+
+  /* системные блоки возвращаем к заданному порядку */
+  for (const section of DEFAULT_SECTIONS.filter((item) => item.kind === 'block')) {
+    run('UPDATE site_sections SET sort_order = ? WHERE key = ? AND builtin = 1', section.sortOrder, section.key);
+  }
+  run(
+    `UPDATE site_sections SET title = 'Недавно добавленные гайды', eyebrow = 'Свежие гайды и ивенты',
+      subtitle = 'Инструкции и события, которые появились на станции последними. Гайды можно добавлять в избранное.',
+      link_href = '/guides', link_label = 'Все гайды →'
+     WHERE key = 'guides-new' AND builtin = 1`
+  );
+  run("DELETE FROM site_texts WHERE key = 'home.stat.plays'");
 
   for (const [index, text] of DEFAULT_TEXTS.entries()) {
     run(

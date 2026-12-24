@@ -102,7 +102,7 @@ export function serializeNews(row, { full = false } = {}) {
   };
 }
 
-export function serializeGuide(row, { full = false } = {}) {
+export function serializeGuide(row, { full = false, user = null } = {}) {
   if (!row) return null;
   return {
     id: row.id,
@@ -118,7 +118,8 @@ export function serializeGuide(row, { full = false } = {}) {
     published: !!row.published,
     publishedAt: row.published_at,
     url: `/guides/${row.slug}`,
-    ...(full ? { body: row.body } : {})
+    ...(full ? { body: row.body } : {}),
+    ...(user ? { favorited: !!get('SELECT 1 AS x FROM guide_favorites WHERE user_id = ? AND guide_id = ?', user.id, row.id) } : {})
   };
 }
 
@@ -128,7 +129,11 @@ export const serializeHero = (row) => ({
   generation: row.generation,
   role: row.role,
   element: row.element,
+  rarity: row.rarity || 'Обычный',
   description: row.description,
+  useful: row.useful || '',
+  skills: parseJson(row.skills, []),
+  fragments: row.fragments || '',
   quote: row.quote,
   image: row.image,
   power: row.power,
@@ -167,5 +172,11 @@ export function libraryForUser(userId) {
     userId
   ).map((row) => ({ ...serializeGame(row), playedAt: row.played_at, userPlays: row.user_plays }));
 
-  return { favorites, history };
+  const favoriteGuides = all(
+    `SELECT g.*, f.added_at AS added_at FROM guide_favorites f JOIN guides g ON g.id = f.guide_id
+      WHERE f.user_id = ? AND g.published = 1 ORDER BY f.added_at DESC`,
+    userId
+  ).map((row) => ({ ...serializeGuide(row), addedAt: row.added_at }));
+
+  return { favorites, favoriteGuides, history };
 }

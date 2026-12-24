@@ -36,8 +36,36 @@
       </div>
       <h1 style="font-size:clamp(1.7rem,4vw,2.8rem);max-width:820px">${BM.esc(item.title)}</h1>
       <div class="flex gap-2 center wrap dim mt-2" style="font-size:12.5px">${dateLine}</div>
+      ${kind === 'guides' ? `<div class="article-actions">
+        <button class="btn btn-ghost btn-sm article-fav ${item.favorited ? 'on' : ''}" data-guide="${BM.esc(slug)}"
+          aria-pressed="${item.favorited ? 'true' : 'false'}">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="${item.favorited ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.35-7-9a4 4 0 017-2.65A4 4 0 0119 11c0 4.65-7 9-7 9z"/></svg>
+          <span>${item.favorited ? 'В избранном' : 'В избранное'}</span>
+        </button>
+      </div>` : ''}
       ${item.cover ? `<div class="mt-3" style="border-radius:20px;overflow:hidden;border:1px solid var(--line)"><img src="${BM.esc(item.cover)}" alt="" style="width:100%;max-height:420px;object-fit:cover"></div>` : ''}
     `;
+
+    const favBtn = head.querySelector('.article-fav');
+    if (favBtn) {
+      favBtn.addEventListener('click', async () => {
+        if (!BM.state?.user) {
+          BM.toast('Избранное доступно после входа', 'err');
+          setTimeout(() => { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; }, 900);
+          return;
+        }
+        try {
+          const res = await BM.api(`/api/guides/${encodeURIComponent(favBtn.dataset.guide)}/favorite`, { method: 'POST' });
+          favBtn.classList.toggle('on', res.favorited);
+          favBtn.setAttribute('aria-pressed', String(res.favorited));
+          favBtn.querySelector('svg').setAttribute('fill', res.favorited ? 'currentColor' : 'none');
+          favBtn.querySelector('span').textContent = res.favorited ? 'В избранном' : 'В избранное';
+          BM.toast(res.favorited ? 'Гайд в избранном' : 'Гайд убран из избранного');
+        } catch (err) {
+          BM.toast(err.message, 'err');
+        }
+      });
+    }
 
     const paragraphs = String(item.body || '').split(/\n{2,}/);
     body.innerHTML = paragraphs.map((p) => {

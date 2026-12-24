@@ -9,7 +9,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { get, run, ROOT, DB_FILE } from './db.js';
-import { seed, isSeeded, ADMIN_LOGIN, ADMIN_PASSWORD } from './seed.js';
+import { seed, seedContent, isSeeded, ADMIN_LOGIN, ADMIN_PASSWORD } from './seed.js';
 import { seedSite } from './site.js';
 import { parseCookies, readJson, readMultipart, sendJson, serveFile, safeJoin, HttpError, mimeFor } from './http.js';
 import { userFromToken } from './auth.js';
@@ -26,6 +26,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 /* ---------- первичное наполнение базы ---------- */
 const seededNow = seed();
 seedSite();
+seedContent();
 if (seededNow) {
   console.log(`[seed] База создана. Администратор: ${ADMIN_LOGIN} / ${ADMIN_PASSWORD}`);
 }
@@ -93,7 +94,12 @@ async function handleApi(req, res, url, ctxBase) {
 
   if (match.admin) {
     if (!ctx.user) throw new HttpError(401, 'Требуется авторизация администратора');
-    if (ctx.user.role !== 'admin') throw new HttpError(403, 'Недостаточно прав');
+    if (ctx.user.role !== 'admin' && ctx.user.role !== 'moderator') {
+      throw new HttpError(403, 'Недостаточно прав');
+    }
+    if (match.owner && ctx.user.role !== 'admin') {
+      throw new HttpError(403, 'Этот раздел доступен только владельцу платформы');
+    }
   }
 
   return await match.handler(ctx);

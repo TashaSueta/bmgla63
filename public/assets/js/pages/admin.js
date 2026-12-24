@@ -2,11 +2,12 @@
 (async function () {
   const state = await BM.ready;
   if (!state.user) { location.href = '/login?next=%2Fadmin'; return; }
-  if (!state.user.isAdmin) {
+  if (!state.user.isStaff) {
     document.getElementById('forbidden').style.display = 'block';
     document.getElementById('adminRoot').querySelector('.admin-layout').style.display = 'none';
     return;
   }
+  const isOwner = !!state.user.isAdmin;
 
   const layout = document.getElementById('adminLayout');
   layout.style.display = 'grid';
@@ -15,10 +16,16 @@
   const editor = document.getElementById('editor');
   const nav = document.getElementById('adminNav');
   const GENRES = state.genres || [];
+  const OWNER_ONLY = ['site', 'games', 'news', 'guides', 'heroes', 'team', 'radio', 'tracks', 'contacts'];
+  if (!isOwner) {
+    nav.querySelectorAll('[data-section]').forEach((btn) => {
+      if (OWNER_ONLY.includes(btn.dataset.section)) btn.remove();
+    });
+  }
 
   const esc = BM.esc;
   const api = BM.api;
-  const cache = { games: [], news: [], guides: [], heroes: [], team: [], radio: [], messages: [], users: [] };
+  const cache = { games: [], news: [], guides: [], heroes: [], team: [], radio: [], messages: [], users: [], tracks: [], chat: [], faq: [] };
   let section = 'overview';
 
   /* ================= утилиты ================= */
@@ -179,7 +186,7 @@
           <h1 class="section-title mt-1" style="font-size:1.6rem">Обзор станции</h1>
         </div>
         <div class="flex gap-1 wrap">
-          <button class="btn btn-emerald btn-sm" data-action="game-new">+ Добавить игру</button>
+          ${isOwner ? '<button class="btn btn-emerald btn-sm" data-action="game-new">+ Добавить игру</button>' : ''}
           <a class="btn btn-ghost btn-sm" href="/">Открыть сайт</a>
         </div>
       </div>
@@ -569,19 +576,26 @@
   }
 
   function openHeroEditor(hero) {
+    const values = hero
+      ? { ...hero, skills: (hero.skills || []).map((sk) => `${sk.name}${sk.desc ? ` — ${sk.desc}` : ''}`).join('\n') }
+      : { generation: 'I', rarity: 'Обычный', element: 'Лёд', power: 60, sortOrder: 100 };
     openEditor({
       title: hero ? `Герой: ${hero.name}` : 'Новый герой',
       wide: false,
-      values: hero || { generation: 'I', element: 'Лёд', power: 60, sortOrder: 100 },
+      values,
       fields: [
         { name: 'name', label: 'Имя', required: true },
-        { name: 'generation', label: 'Поколение', type: 'select', options: [{ value: 'I', label: 'I' }, { value: 'II', label: 'II' }, { value: 'III', label: 'III' }] },
+        { name: 'generation', label: 'Поколение', type: 'select', options: [{ value: 'I', label: 'I' }, { value: 'II', label: 'II' }, { value: 'III', label: 'III' }, { value: 'IV', label: 'IV' }, { value: 'V', label: 'V' }] },
+        { name: 'rarity', label: 'Редкость', type: 'select', options: [{ value: 'Обычный', label: 'Обычный' }, { value: 'Редкий', label: 'Редкий' }, { value: 'Эпический', label: 'Эпический' }, { value: 'Легендарный', label: 'Легендарный' }] },
         { name: 'role', label: 'Роль' },
         { name: 'element', label: 'Стихия', placeholder: 'Лёд' },
-        { name: 'power', label: 'Полезность (1–100)', type: 'number' },
+        { name: 'power', label: 'Полезность на ловушке (1–100)', type: 'number' },
         { name: 'sortOrder', label: 'Порядок', type: 'number' },
         { name: 'quote', label: 'Цитата', full: true },
         { name: 'description', label: 'Описание', type: 'textarea', rows: 4, full: true },
+        { name: 'useful', label: 'Где полезен', type: 'textarea', rows: 3, full: true, hint: 'Например: ловушки, разведка, поддержка отряда.' },
+        { name: 'skills', label: 'Навыки', type: 'textarea', rows: 5, full: true, hint: 'По одному в строке в формате: Название — описание' },
+        { name: 'fragments', label: 'Как получить фрагменты', type: 'textarea', rows: 3, full: true },
         { name: 'image', label: 'Изображение', type: 'image', target: 'heroes', full: true }
       ],
       onSubmit: async (v) => {
@@ -1037,36 +1051,205 @@
       </div>`;
   }
 
-  /* ================= пользователи ================= */
+  /* ================= пользователи и модерация ================= */
   async function renderUsers() {
     view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
     const data = await api('/api/admin/users');
+    cache.users = data.users;
+    const roleLabel = { admin: 'Администратор', moderator: 'Модератор', user: 'Пользователь' };
+
     view.innerHTML = `
       <div class="admin-head">
         <div>
-          <span class="eyebrow">Доступ</span>
+          <span class="eyebrow">Доступ и порядок</span>
           <h1 class="section-title mt-1" style="font-size:1.6rem">Пользователи</h1>
-          <p class="section-sub mt-1">Всего ${data.users.length}. Роль «администратор» даёт доступ к этой панели.</p>
+          <p class="section-sub mt-1">Всего ${data.users.length}. Модератор может блокировать нарушителей и чистить чат; роли меняет только владелец.</p>
         </div>
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Пользователь</th><th>E-mail</th><th>Роль</th><th>Избранное</th><th>Играл</th><th>Регистрация</th><th>Действия</th></tr></thead>
+          <thead><tr><th>Пользователь</th><th>E-mail</th><th>Роль</th><th>Избранное</th><th>Играл</th><th>Сообщений</th><th>Статус</th><th>Действия</th></tr></thead>
           <tbody>${data.users.map((u) => `
-            <tr>
+            <tr class="${u.blocked ? 'row-blocked' : ''}">
               <td><div class="table-game">${u.avatar ? `<img src="${esc(u.avatar)}" style="width:34px;height:34px;border-radius:50%;object-fit:cover" alt="">` : '<div style="width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#3ee0a5,#1b8f66)"></div>'}<div><div class="t">${esc(u.display_name || u.username)}</div><div class="s">@${esc(u.username)}</div></div></div></td>
               <td class="dim" style="font-size:12px">${esc(u.email)}</td>
-              <td><span class="badge ${u.role === 'admin' ? 'warn' : 'on'}">${u.role === 'admin' ? 'администратор' : 'пользователь'}</span></td>
-              <td>${u.favorites}</td>
+              <td>${isOwner && u.id !== state.user.id
+                ? `<select class="select" data-user-role="${u.id}" style="min-width:150px">
+                     ${['user', 'moderator', 'admin'].map((r) => `<option value="${r}" ${u.role === r ? 'selected' : ''}>${roleLabel[r]}</option>`).join('')}
+                   </select>`
+                : `<span class="badge ${u.role === 'admin' ? 'warn' : u.role === 'moderator' ? 'on' : ''}">${roleLabel[u.role] || u.role}</span>`}</td>
+              <td>${u.favorites} / ${u.favorite_guides}</td>
               <td>${u.played}</td>
-              <td class="dim" style="font-size:11.5px">${fmtDateTime(u.created_at)}</td>
+              <td>${u.messages}</td>
+              <td>${u.blocked
+                ? `<span class="badge off">заблокирован</span>${u.blocked_reason ? `<div class="s" style="font-size:11px;color:var(--dim);max-width:180px">${esc(u.blocked_reason)}</div>` : ''}`
+                : '<span class="badge on">активен</span>'}</td>
               <td>${u.id === state.user.id
                 ? '<span class="dim" style="font-size:11.5px">это вы</span>'
-                : `<button class="btn btn-ghost btn-sm" data-action="user-role" data-id="${u.id}" data-role="${u.role}">${u.role === 'admin' ? 'Снять админа' : 'Сделать админом'}</button>`}</td>
+                : (u.blocked
+                    ? `<button class="btn btn-ghost btn-sm" data-action="user-unblock" data-id="${u.id}">Разблокировать</button>`
+                    : `<button class="btn btn-danger btn-sm" data-action="user-block" data-id="${u.id}">Заблокировать</button>`)}</td>
             </tr>`).join('')}
           </tbody>
         </table>
       </div>`;
+  }
+
+  /* ================= чат ================= */
+  async function renderChat() {
+    view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
+    const data = await api('/api/admin/chat');
+    cache.chat = data.messages || [];
+    view.innerHTML = `
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow">Модерация</span>
+          <h1 class="section-title mt-1" style="font-size:1.6rem">Чат станции</h1>
+          <p class="section-sub mt-1">Последние ${cache.chat.length} сообщений. Удаляйте спам и оскорбления — на главной сообщение исчезнет сразу.</p>
+        </div>
+        <a class="btn btn-ghost btn-sm" href="/#chat" target="_blank" rel="noopener">Открыть чат</a>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Автор</th><th>Сообщение</th><th>Дата</th><th></th></tr></thead>
+          <tbody>${cache.chat.length ? cache.chat.map((m) => `
+            <tr>
+              <td><div class="table-game">${m.avatar ? `<img src="${esc(m.avatar)}" style="width:30px;height:30px;border-radius:50%;object-fit:cover" alt="">` : '<div style="width:30px;height:30px;border-radius:50%;background:linear-gradient(135deg,#3ee0a5,#1b8f66)"></div>'}<div><div class="t">${esc(m.display_name || m.username)}</div><div class="s">@${esc(m.username)} · ${esc(m.role)}</div></div></div></td>
+              <td style="max-width:520px;font-size:13px;white-space:pre-wrap">${esc(m.text)}</td>
+              <td class="dim" style="font-size:11.5px">${fmtDateTime(m.created_at)}</td>
+              <td><button class="btn btn-danger btn-sm" data-action="chat-delete" data-id="${m.id}">Удалить</button></td>
+            </tr>`).join('') : '<tr><td colspan="4" class="dim">Сообщений пока нет</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  /* ================= плейлист ================= */
+  async function renderTracks() {
+    view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
+    const data = await api('/api/admin/tracks');
+    cache.tracks = data.tracks || [];
+    view.innerHTML = `
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow">Музыка станции</span>
+          <h1 class="section-title mt-1" style="font-size:1.6rem">Плейлист топ-100</h1>
+          <p class="section-sub mt-1">Всего ${cache.tracks.length}. Порядок задаётся полем «Порядок». Без ссылки на аудио трек откроется поиском в музыке.</p>
+        </div>
+        <button class="btn btn-emerald" data-action="track-new">+ Добавить трек</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Исполнитель</th><th>Трек</th><th>Аудио</th><th>Статус</th><th>Действия</th></tr></thead>
+          <tbody>${cache.tracks.map((t, i) => `
+            <tr>
+              <td class="dim">${i + 1}</td>
+              <td><b>${esc(t.artist)}</b></td>
+              <td>${esc(t.title)}</td>
+              <td class="dim" style="font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.audioUrl ? esc(t.audioUrl) : '—'}</td>
+              <td><span class="badge ${t.active ? 'on' : 'off'}">${t.active ? 'в плейлисте' : 'скрыт'}</span></td>
+              <td><div class="row-actions">
+                <button class="btn btn-ghost btn-sm" data-action="track-edit" data-id="${t.id}">Изменить</button>
+                <button class="btn btn-danger btn-sm" data-action="track-delete" data-id="${t.id}">Удалить</button>
+              </div></td>
+            </tr>`).join('') || '<tr><td colspan="6" class="dim">Треков пока нет</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function openTrackEditor(track) {
+    openEditor({
+      title: track ? `Трек: ${track.artist} — ${track.title}` : 'Новый трек',
+      values: track || { sortOrder: (cache.tracks.at(-1)?.sortOrder || 0) + 10, active: true },
+      fields: [
+        { name: 'artist', label: 'Исполнитель', required: true },
+        { name: 'title', label: 'Название', required: true },
+        { name: 'audioUrl', label: 'Прямая ссылка на аудио', full: true, hint: 'mp3/aac-поток. Пусто — трек откроется поиском по названию.' },
+        { name: 'linkUrl', label: 'Ссылка на трек', full: true },
+        { name: 'sortOrder', label: 'Порядок', type: 'number' },
+        { name: 'active', label: 'Показывать в плейлисте', type: 'select', options: [{ value: '1', label: 'Да' }, { value: '', label: 'Нет' }] }
+      ],
+      onSubmit: async (v) => {
+        const body = { ...v, active: v.active === '1' || v.active === true };
+        if (track) await api(`/api/admin/tracks/${track.id}`, { method: 'PUT', body });
+        else await api('/api/admin/tracks', { method: 'POST', body });
+        BM.toast('Плейлист обновлён');
+        renderTracks();
+      }
+    });
+  }
+
+  /* ================= контакты и FAQ ================= */
+  async function renderContacts() {
+    view.innerHTML = '<div class="skeleton" style="height:320px"></div>';
+    const data = await api('/api/admin/contacts');
+    cache.faq = data.faq || [];
+    const fields = (data.fields || []).map((f) => ({
+      key: f.key,
+      label: f.label,
+      type: f.type,
+      value: data.info[f.key.replace('contact.', '')] || ''
+    }));
+
+    view.innerHTML = `
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow">Страница «Контакты»</span>
+          <h1 class="section-title mt-1" style="font-size:1.6rem">Контакты, правила и FAQ</h1>
+          <p class="section-sub mt-1">Эти данные сразу видят посетители на странице «Контакты».</p>
+        </div>
+        <button class="btn btn-emerald" data-action="contacts-save">Сохранить контакты</button>
+      </div>
+
+      <div class="contact-card mb-3">
+        <div class="form-grid">
+          ${fields.map((f) => f.type === 'textarea'
+            ? `<div class="field full"><label for="ct-${f.key}">${esc(f.label)}</label>
+                 <textarea class="textarea" id="ct-${f.key}" data-contact="${f.key}" rows="9" style="min-height:200px">${esc(f.value)}</textarea></div>`
+            : `<div class="field"><label for="ct-${f.key}">${esc(f.label)}</label>
+                 <input class="input" id="ct-${f.key}" data-contact="${f.key}" value="${esc(f.value)}"></div>`).join('')}
+        </div>
+      </div>
+
+      <div class="flex between center mb-2 wrap gap-2">
+        <h2 style="font-size:1.1rem">Частые вопросы</h2>
+        <button class="btn btn-ghost btn-sm" data-action="faq-new">+ Добавить вопрос</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Вопрос</th><th>Ответ</th><th>Порядок</th><th>Действия</th></tr></thead>
+          <tbody>${cache.faq.map((f) => `
+            <tr>
+              <td style="max-width:240px"><b>${esc(f.question)}</b></td>
+              <td style="max-width:420px;font-size:12.5px;color:var(--muted)">${esc(f.answer)}</td>
+              <td class="dim">${f.sortOrder}</td>
+              <td><div class="row-actions">
+                <button class="btn btn-ghost btn-sm" data-action="faq-edit" data-id="${f.id}">Изменить</button>
+                <button class="btn btn-danger btn-sm" data-action="faq-delete" data-id="${f.id}">Удалить</button>
+              </div></td>
+            </tr>`).join('') || '<tr><td colspan="4" class="dim">Вопросов пока нет</td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
+  function openFaqEditor(item) {
+    openEditor({
+      title: item ? 'Изменить вопрос' : 'Новый вопрос',
+      values: item || { sortOrder: (cache.faq.at(-1)?.sortOrder || 0) + 10 },
+      fields: [
+        { name: 'question', label: 'Вопрос', required: true, full: true },
+        { name: 'answer', label: 'Ответ', type: 'textarea', rows: 5, required: true, full: true },
+        { name: 'sortOrder', label: 'Порядок', type: 'number' }
+      ],
+      onSubmit: async (v) => {
+        if (item) await api(`/api/admin/faq/${item.id}`, { method: 'PUT', body: v });
+        else await api('/api/admin/faq', { method: 'POST', body: v });
+        BM.toast('FAQ обновлён');
+        renderContacts();
+      }
+    });
   }
 
   /* ================= роутер разделов ================= */
@@ -1083,6 +1266,9 @@
       if (name === 'team') await renderTeam();
       if (name === 'radio') await renderRadio();
       if (name === 'messages') await renderMessages();
+      if (name === 'tracks') await renderTracks();
+      if (name === 'chat') await renderChat();
+      if (name === 'contacts') await renderContacts();
       if (name === 'users') await renderUsers();
     } catch (err) {
       view.innerHTML = `<div class="empty-state">Ошибка загрузки: ${esc(err.message)}</div>`;
@@ -1213,6 +1399,8 @@
     const hero = cache.heroes.find((h) => h.id === id);
     const member = cache.team.find((m) => m.id === id);
     const station = cache.radio.find((s) => s.id === id);
+    const track = cache.tracks.find((t) => t.id === id);
+    const faq = cache.faq.find((f) => f.id === id);
 
     try {
       switch (action) {
@@ -1290,17 +1478,80 @@
           await api(`/api/admin/messages/${id}`, { method: 'DELETE' });
           BM.toast('Сообщение удалено'); renderMessages(); refreshCounts(); break;
 
-        case 'user-role': {
-          const nextRole = btn.dataset.role === 'admin' ? 'user' : 'admin';
-          if (!confirm(nextRole === 'admin' ? 'Выдать этому пользователю права администратора?' : 'Снять права администратора?')) return;
-          await api(`/api/admin/users/${id}/role`, { method: 'PUT', body: { role: nextRole } });
-          BM.toast('Роль обновлена'); renderUsers(); break;
+        case 'user-block': {
+          const user = cache.users.find((u) => u.id === id);
+          openEditor({
+            title: `Блокировка: ${user?.display_name || user?.username || id}`,
+            values: { reason: '' },
+            fields: [
+              { name: 'reason', label: 'Причина блокировки', type: 'textarea', rows: 3, full: true, required: true },
+              { name: 'until', label: 'Срок', type: 'select', options: [
+                { value: '7', label: '7 дней' }, { value: '30', label: '30 дней' }, { value: 'forever', label: 'Навсегда' }
+              ] }
+            ],
+            onSubmit: async (v) => {
+              const reason = `${v.reason}${v.until === 'forever' ? ' (навсегда)' : v.until === '30' ? ' (30 дней)' : ' (7 дней)'}`;
+              await api(`/api/admin/users/${id}/block`, { method: 'PUT', body: { blocked: true, reason } });
+              BM.toast('Пользователь заблокирован');
+              renderUsers();
+            }
+          });
+          break;
+        }
+        case 'user-unblock':
+          if (!confirm('Снять блокировку с пользователя?')) return;
+          await api(`/api/admin/users/${id}/block`, { method: 'PUT', body: { blocked: false } });
+          BM.toast('Блокировка снята'); renderUsers(); break;
+
+        case 'chat-delete':
+          if (!confirm('Удалить сообщение из чата?')) return;
+          await api(`/api/admin/chat/${id}`, { method: 'DELETE' });
+          BM.toast('Сообщение удалено'); renderChat(); break;
+
+        case 'track-new': openTrackEditor(null); break;
+        case 'track-edit': openTrackEditor(track); break;
+        case 'track-delete':
+          if (!confirm(`Удалить трек «${track?.title || ''}»?`)) return;
+          await api(`/api/admin/tracks/${id}`, { method: 'DELETE' });
+          BM.toast('Трек удалён'); renderTracks(); break;
+
+        case 'faq-new': openFaqEditor(null); break;
+        case 'faq-edit': openFaqEditor(faq); break;
+        case 'faq-delete':
+          if (!confirm('Удалить вопрос?')) return;
+          await api(`/api/admin/faq/${id}`, { method: 'DELETE' });
+          BM.toast('Вопрос удалён'); renderContacts(); break;
+
+        case 'contacts-save': {
+          const info = {};
+          view.querySelectorAll('[data-contact]').forEach((input) => {
+            info[input.dataset.contact] = input.value;
+          });
+          await api('/api/admin/contacts', { method: 'PUT', body: { info } });
+          BM.toast('Контакты сохранены');
+          break;
         }
         default: break;
       }
     } catch (err) {
       BM.toast(err.message, 'err');
     }
+  });
+
+  view.addEventListener('change', async (e) => {
+    const select = e.target.closest('[data-user-role]');
+    if (!select) return;
+    const id = Number(select.dataset.userRole);
+    const role = select.value;
+    const label = { admin: 'администратора', moderator: 'модератора', user: 'пользователя' }[role] || role;
+    if (!confirm(`Выдать роль ${label}?`)) { renderUsers(); return; }
+    try {
+      await api(`/api/admin/users/${id}/role`, { method: 'PUT', body: { role } });
+      BM.toast('Роль обновлена');
+    } catch (err) {
+      BM.toast(err.message, 'err');
+    }
+    renderUsers();
   });
 
   overlay.addEventListener('click', (e) => { if (e.target === overlay) closeEditor(); });

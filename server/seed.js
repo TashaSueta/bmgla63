@@ -8,6 +8,7 @@ import { hashPassword } from './auth.js';
 import * as data from './seed-data.js';
 import { searchBlob } from './search.js';
 import { seedSite } from './site.js';
+import { seedContacts } from './contacts.js';
 
 export const ADMIN_LOGIN = process.env.ADMIN_LOGIN || 'admin';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mgla-admin-2025';
@@ -103,14 +104,7 @@ export function seed({ force = false } = {}) {
   }
 
   /* --- герои --- */
-  data.heroes.forEach((h, i) => {
-    run(
-      `INSERT INTO heroes (name, generation, role, element, description, quote, image, power, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      h.name, h.generation, h.role, h.element, h.description, h.quote || null,
-      h.image || null, h.power || 50, (i + 1) * 10
-    );
-  });
+  insertHeroes();
 
   /* --- администрация --- */
   data.team.forEach((t, i) => {
@@ -143,10 +137,90 @@ export function seed({ force = false } = {}) {
   return true;
 }
 
+
+function insertNews() {
+  for (const n of data.news) {
+    run(
+      `INSERT INTO news (slug, title, excerpt, body, cover, tag, author, published, published_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      n.slug, n.title, n.excerpt, n.body, n.cover || null, n.tag, n.author, n.published_at
+    );
+  }
+}
+
+function insertHeroes() {
+  data.heroes.forEach((h, i) => {
+    run(
+      `INSERT INTO heroes (name, generation, role, element, description, quote, image, power,
+        skills, useful, fragments, rarity, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      h.name, h.generation, h.role, h.element, h.description, h.quote || null,
+      h.image || null, h.power || 50,
+      JSON.stringify(h.skills || []), h.useful || '', h.fragments || '', h.rarity || 'Обычный',
+      (i + 1) * 10
+    );
+  });
+}
+
+function insertRadio() {
+  data.radioStations.forEach((r, i) => {
+    run(
+      'INSERT INTO radio (name, genre, stream_url, description, sort_order) VALUES (?, ?, ?, ?, ?)',
+      r.name, r.genre, r.stream_url, r.description || '', r.sort_order || (i + 1) * 10
+    );
+  });
+}
+
+const trackLink = (artist, title) =>
+  `https://music.yandex.ru/search?text=${encodeURIComponent(`${artist} ${title}`)}`;
+
+function insertTracks() {
+  if (!get('SELECT COUNT(*) AS c FROM tracks').c) {
+    data.tracks.forEach((track, i) => {
+      run(
+        'INSERT INTO tracks (artist, title, audio_url, link_url, sort_order, active) VALUES (?, ?, NULL, ?, ?, 1)',
+        track.artist, track.title, trackLink(track.artist, track.title), (i + 1) * 10
+      );
+    });
+    return;
+  }
+  /* поисковая ссылка для треков, у которых ещё нет ни аудио, ни ссылки */
+  for (const row of all("SELECT id, artist, title FROM tracks WHERE link_url IS NULL OR link_url = ''")) {
+    run('UPDATE tracks SET link_url = ? WHERE id = ?', trackLink(row.artist, row.title), row.id);
+  }
+}
+
+/**
+ * Обновление контента до актуальной версии: новости разработчиков,
+ * герои по пяти поколениям, рабочие радиостанции, топ-100 треков, FAQ и контакты.
+ */
+const CONTENT_FLAG = 'content_version';
+const CONTENT_VERSION = '2';
+
+export function seedContent() {
+  seedContacts();
+  insertTracks();
+
+  const version = get('SELECT value FROM settings WHERE key = ?', CONTENT_FLAG)?.value;
+  if (version === CONTENT_VERSION) return false;
+
+  db.exec('DELETE FROM news; DELETE FROM heroes; DELETE FROM radio;');
+  insertNews();
+  insertHeroes();
+  insertRadio();
+
+  run(
+    'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+    CONTENT_FLAG, CONTENT_VERSION
+  );
+  return true;
+}
+
 if (process.argv[1] && process.argv[1].endsWith('seed.js')) {
   const force = process.argv.includes('--force');
   const done = seed({ force });
   seedSite();
+  seedContent();
   console.log(done
     ? `База наполнена. Администратор: ${ADMIN_LOGIN} / ${ADMIN_PASSWORD}`
     : 'База уже содержит данные. Для перезаписи: npm run seed');

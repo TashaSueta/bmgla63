@@ -7,6 +7,7 @@ import { searchBlob } from './search.js';
 import {
   readSiteForAdmin, resetSitePart, moveRow, SECTION_KINDS, BUTTON_SLOTS, BUTTON_VARIANTS
 } from './site.js';
+import { readContacts, saveContacts } from './contacts.js';
 
 const str = (value, field, { min = 0, max = 5000, required = true } = {}) => {
   const out = String(value ?? '').trim();
@@ -33,6 +34,22 @@ const parseList = (value) => {
   if (typeof value === 'string') return value.split(/[,\n]/).map((v) => v.trim()).filter(Boolean);
   return [];
 };
+
+function parseSkills(value) {
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => ({ name: String(item.name || '').trim(), desc: String(item.desc || '').trim() }))
+      .filter((item) => item.name)
+      .slice(0, 8);
+  }
+  if (typeof value === 'string' && value.trim()) {
+    return value.split('\n').map((line) => {
+      const [name, ...rest] = line.split('—');
+      return { name: (name || '').trim(), desc: rest.join('—').trim() };
+    }).filter((item) => item.name).slice(0, 8);
+  }
+  return [];
+}
 
 function parseControls(value) {
   if (Array.isArray(value)) {
@@ -366,15 +383,21 @@ export const adminRoutes = [
   { method: 'POST', path: '/api/admin/heroes', admin: true, handler: (ctx) => {
     const b = ctx.body;
     const res = run(
-      'INSERT INTO heroes (name, generation, role, element, description, quote, image, power, sort_order) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      `INSERT INTO heroes (name, generation, role, element, description, quote, image, power,
+        skills, useful, fragments, rarity, sort_order)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       str(b.name, 'Имя', { min: 2, max: 60 }),
-      ['I', 'II', 'III'].includes(b.generation) ? b.generation : 'I',
+      ['I', 'II', 'III', 'IV', 'V'].includes(b.generation) ? b.generation : 'I',
       str(b.role, 'Роль', { required: false, max: 60 }),
       str(b.element, 'Стихия', { required: false, max: 30 }) || 'Лёд',
       str(b.description, 'Описание', { required: false, max: 1000 }),
       str(b.quote, 'Цитата', { required: false, max: 120 }) || null,
       maybeUrl(b.image),
       Math.max(1, Math.min(100, asInt(b.power, 50))),
+      JSON.stringify(parseSkills(b.skills)),
+      str(b.useful, 'Где полезен', { required: false, max: 600 }),
+      str(b.fragments, 'Как получить фрагменты', { required: false, max: 600 }),
+      str(b.rarity, 'Редкость', { required: false, max: 30 }) || 'Обычный',
       asInt(b.sortOrder, 100)
     );
     return { hero: serializeHero(get('SELECT * FROM heroes WHERE id = ?', Number(res.lastInsertRowid))) };
@@ -385,15 +408,20 @@ export const adminRoutes = [
     if (!row) throw new HttpError(404, 'Герой не найден');
     const b = ctx.body;
     run(
-      'UPDATE heroes SET name = ?, generation = ?, role = ?, element = ?, description = ?, quote = ?, image = ?, power = ?, sort_order = ? WHERE id = ?',
+      `UPDATE heroes SET name = ?, generation = ?, role = ?, element = ?, description = ?, quote = ?, image = ?,
+        power = ?, skills = ?, useful = ?, fragments = ?, rarity = ?, sort_order = ? WHERE id = ?`,
       str(b.name ?? row.name, 'Имя', { min: 2, max: 60 }),
-      ['I', 'II', 'III'].includes(b.generation) ? b.generation : row.generation,
+      ['I', 'II', 'III', 'IV', 'V'].includes(b.generation) ? b.generation : row.generation,
       str(b.role ?? row.role, 'Роль', { required: false, max: 60 }),
       str(b.element ?? row.element, 'Стихия', { required: false, max: 30 }),
       str(b.description ?? row.description, 'Описание', { required: false, max: 1000 }),
       b.quote === undefined ? row.quote : str(b.quote, 'Цитата', { required: false, max: 120 }) || null,
       b.image === undefined ? row.image : maybeUrl(b.image),
       b.power === undefined ? row.power : Math.max(1, Math.min(100, asInt(b.power, row.power))),
+      b.skills === undefined ? row.skills : JSON.stringify(parseSkills(b.skills)),
+      str(b.useful ?? row.useful, 'Где полезен', { required: false, max: 600 }),
+      str(b.fragments ?? row.fragments, 'Как получить фрагменты', { required: false, max: 600 }),
+      str(b.rarity ?? row.rarity, 'Редкость', { required: false, max: 30 }),
       b.sortOrder === undefined ? row.sort_order : asInt(b.sortOrder, row.sort_order),
       id
     );
@@ -490,16 +518,129 @@ export const adminRoutes = [
 
   /* ---------- пользователи ---------- */
   { method: 'GET', path: '/api/admin/users', admin: true, handler: () => ({
-    users: all(`SELECT id, username, email, display_name, avatar, role, created_at,
+    users: all(`SELECT id, username, email, display_name, avatar, role, created_at, blocked, blocked_reason, blocked_at,
        (SELECT COUNT(*) FROM favorites f WHERE f.user_id = users.id) favorites,
-       (SELECT COUNT(*) FROM history h WHERE h.user_id = users.id) played
+       (SELECT COUNT(*) FROM guide_favorites gf WHERE gf.user_id = users.id) favorite_guides,
+       (SELECT COUNT(*) FROM history h WHERE h.user_id = users.id) played,
+       (SELECT COUNT(*) FROM chat_messages m WHERE m.user_id = users.id) messages
        FROM users ORDER BY created_at DESC`)
   })},
-  { method: 'PUT', path: '/api/admin/users/:id/role', admin: true, handler: (ctx) => {
+  { method: 'PUT', path: '/api/admin/users/:id/role', admin: true, owner: true, handler: (ctx) => {
     const id = Number(ctx.params.id);
     if (id === ctx.user.id) throw new HttpError(400, 'Нельзя изменить собственную роль');
-    const role = ctx.body.role === 'admin' ? 'admin' : 'user';
+    const target = get('SELECT role FROM users WHERE id = ?', id);
+    if (!target) throw new HttpError(404, 'Пользователь не найден');
+    if (target.role === 'admin' && ctx.body.role !== 'admin') {
+      const admins = get("SELECT COUNT(*) AS c FROM users WHERE role = 'admin'").c;
+      if (admins <= 1) throw new HttpError(400, 'Нельзя снять права с последнего администратора');
+    }
+    const allowed = ['user', 'moderator', 'admin'];
+    const role = allowed.includes(ctx.body.role) ? ctx.body.role : 'user';
     run('UPDATE users SET role = ? WHERE id = ?', role, id);
+    return { ok: true, role };
+  }},
+  { method: 'PUT', path: '/api/admin/users/:id/block', admin: true, handler: (ctx) => {
+    const id = Number(ctx.params.id);
+    const target = get('SELECT * FROM users WHERE id = ?', id);
+    if (!target) throw new HttpError(404, 'Пользователь не найден');
+    if (target.id === ctx.user.id) throw new HttpError(400, 'Нельзя заблокировать себя');
+    if (target.role === 'admin') throw new HttpError(400, 'Администратора блокировать нельзя');
+    if (target.role === 'moderator' && ctx.user.role !== 'admin') {
+      throw new HttpError(403, 'Модератора может заблокировать только владелец');
+    }
+    const blocked = ctx.body.blocked === undefined ? !target.blocked : !!ctx.body.blocked;
+    const reason = blocked ? str(ctx.body.reason, 'Причина', { required: false, max: 200 }) : '';
+    run(
+      'UPDATE users SET blocked = ?, blocked_reason = ?, blocked_at = ? WHERE id = ?',
+      blocked ? 1 : 0, reason || null, blocked ? nowIso() : null, id
+    );
+    if (blocked) run('DELETE FROM sessions WHERE user_id = ?', id);
+    return { ok: true, blocked };
+  }},
+  { method: 'GET', path: '/api/admin/chat', admin: true, handler: () => ({
+    messages: all(
+      `SELECT m.id, m.text, m.created_at, u.username, u.display_name, u.avatar, u.role
+         FROM chat_messages m JOIN users u ON u.id = m.user_id ORDER BY m.id DESC LIMIT 120`
+    )
+  })},
+  { method: 'DELETE', path: '/api/admin/chat/:id', admin: true, handler: (ctx) => {
+    run('DELETE FROM chat_messages WHERE id = ?', Number(ctx.params.id));
+    return { ok: true };
+  }},
+
+  /* ---------- музыка, контакты, FAQ ---------- */
+  { method: 'GET', path: '/api/admin/tracks', admin: true, owner: true, handler: () => ({
+    tracks: all('SELECT * FROM tracks ORDER BY sort_order ASC, id ASC').map((row) => ({
+      id: row.id, artist: row.artist, title: row.title,
+      audioUrl: row.audio_url || '', linkUrl: row.link_url || '',
+      sortOrder: row.sort_order, active: !!row.active
+    }))
+  })},
+  { method: 'POST', path: '/api/admin/tracks', admin: true, owner: true, handler: (ctx) => {
+    const b = ctx.body;
+    const res = run(
+      'INSERT INTO tracks (artist, title, audio_url, link_url, sort_order, active) VALUES (?, ?, ?, ?, ?, ?)',
+      str(b.artist, 'Исполнитель', { min: 1, max: 80 }),
+      str(b.title, 'Название', { min: 1, max: 120 }),
+      str(b.audioUrl, 'Ссылка на аудио', { required: false, max: 500 }) || null,
+      str(b.linkUrl, 'Ссылка на трек', { required: false, max: 500 }) || null,
+      asInt(b.sortOrder, asInt(get('SELECT MAX(sort_order) AS m FROM tracks').m, 0) + 10),
+      b.active === undefined ? 1 : (b.active ? 1 : 0)
+    );
+    return { ok: true, id: Number(res.lastInsertRowid) };
+  }},
+  { method: 'PUT', path: '/api/admin/tracks/:id', admin: true, owner: true, handler: (ctx) => {
+    const id = Number(ctx.params.id);
+    const row = get('SELECT * FROM tracks WHERE id = ?', id);
+    if (!row) throw new HttpError(404, 'Трек не найден');
+    const b = ctx.body;
+    run(
+      'UPDATE tracks SET artist = ?, title = ?, audio_url = ?, link_url = ?, sort_order = ?, active = ? WHERE id = ?',
+      str(b.artist ?? row.artist, 'Исполнитель', { min: 1, max: 80 }),
+      str(b.title ?? row.title, 'Название', { min: 1, max: 120 }),
+      b.audioUrl === undefined ? row.audio_url : (str(b.audioUrl, 'Ссылка на аудио', { required: false, max: 500 }) || null),
+      b.linkUrl === undefined ? row.link_url : (str(b.linkUrl, 'Ссылка на трек', { required: false, max: 500 }) || null),
+      b.sortOrder === undefined ? row.sort_order : asInt(b.sortOrder, row.sort_order),
+      b.active === undefined ? row.active : (b.active ? 1 : 0),
+      id
+    );
+    return { ok: true };
+  }},
+  { method: 'DELETE', path: '/api/admin/tracks/:id', admin: true, owner: true, handler: (ctx) => {
+    run('DELETE FROM tracks WHERE id = ?', Number(ctx.params.id));
+    return { ok: true };
+  }},
+  { method: 'GET', path: '/api/admin/contacts', admin: true, owner: true, handler: () => readContacts() },
+  { method: 'PUT', path: '/api/admin/contacts', admin: true, owner: true, handler: (ctx) => {
+    saveContacts(ctx.body.info || ctx.body || {});
+    return readContacts();
+  }},
+  { method: 'POST', path: '/api/admin/faq', admin: true, owner: true, handler: (ctx) => {
+    const b = ctx.body;
+    const res = run(
+      'INSERT INTO faq (question, answer, sort_order) VALUES (?, ?, ?)',
+      str(b.question, 'Вопрос', { min: 3, max: 200 }),
+      str(b.answer, 'Ответ', { min: 2, max: 2000 }),
+      asInt(b.sortOrder, asInt(get('SELECT MAX(sort_order) AS m FROM faq').m, 0) + 10)
+    );
+    return { id: Number(res.lastInsertRowid) };
+  }},
+  { method: 'PUT', path: '/api/admin/faq/:id', admin: true, owner: true, handler: (ctx) => {
+    const id = Number(ctx.params.id);
+    const row = get('SELECT * FROM faq WHERE id = ?', id);
+    if (!row) throw new HttpError(404, 'Вопрос не найден');
+    const b = ctx.body;
+    run(
+      'UPDATE faq SET question = ?, answer = ?, sort_order = ? WHERE id = ?',
+      str(b.question ?? row.question, 'Вопрос', { min: 3, max: 200 }),
+      str(b.answer ?? row.answer, 'Ответ', { min: 2, max: 2000 }),
+      b.sortOrder === undefined ? row.sort_order : asInt(b.sortOrder, row.sort_order),
+      id
+    );
+    return { ok: true };
+  }},
+  { method: 'DELETE', path: '/api/admin/faq/:id', admin: true, owner: true, handler: (ctx) => {
+    run('DELETE FROM faq WHERE id = ?', Number(ctx.params.id));
     return { ok: true };
   }},
 
@@ -508,9 +649,9 @@ export const adminRoutes = [
     slug: slugify(String(ctx.body.title || ''))
   })},
   /* ---------- конструктор сайта (разделы, тексты, кнопки) ---------- */
-  { method: 'GET', path: '/api/admin/site', admin: true, handler: () => readSiteForAdmin() },
+  { method: 'GET', path: '/api/admin/site', owner: true, admin: true, handler: () => readSiteForAdmin() },
 
-  { method: 'POST', path: '/api/admin/site/sections', admin: true, handler: (ctx) => {
+  { method: 'POST', path: '/api/admin/site/sections', admin: true, owner: true, handler: (ctx) => {
     const b = ctx.body;
     const kind = SECTION_KINDS.includes(b.kind) ? b.kind : 'nav';
     const title = str(b.title, 'Название', { min: 1, max: 80 });
@@ -538,7 +679,7 @@ export const adminRoutes = [
     return { section: readSiteForAdmin().sections.find((s) => s.key === key) };
   }},
 
-  { method: 'PUT', path: '/api/admin/site/sections/:id', admin: true, handler: (ctx) => {
+  { method: 'PUT', path: '/api/admin/site/sections/:id', admin: true, owner: true, handler: (ctx) => {
     const id = Number(ctx.params.id);
     const row = get('SELECT * FROM site_sections WHERE id = ?', id);
     if (!row) throw new HttpError(404, 'Раздел не найден');
@@ -564,18 +705,18 @@ export const adminRoutes = [
     return { section: readSiteForAdmin().sections.find((s) => s.id === id) };
   }},
 
-  { method: 'DELETE', path: '/api/admin/site/sections/:id', admin: true, handler: (ctx) => {
+  { method: 'DELETE', path: '/api/admin/site/sections/:id', admin: true, owner: true, handler: (ctx) => {
     run('DELETE FROM site_sections WHERE id = ?', Number(ctx.params.id));
     return { ok: true };
   }},
 
-  { method: 'POST', path: '/api/admin/site/sections/:id/move', admin: true, handler: (ctx) => {
+  { method: 'POST', path: '/api/admin/site/sections/:id/move', admin: true, owner: true, handler: (ctx) => {
     const moved = moveRow('site_sections', Number(ctx.params.id), ctx.body.direction === 'up' ? 'up' : 'down');
     if (!moved) throw new HttpError(400, 'Дальше двигать некуда');
     return readSiteForAdmin();
   }},
 
-  { method: 'POST', path: '/api/admin/site/texts', admin: true, handler: (ctx) => {
+  { method: 'POST', path: '/api/admin/site/texts', admin: true, owner: true, handler: (ctx) => {
     const b = ctx.body;
     const key = String(b.key || '').trim();
     if (!/^[a-zA-Z0-9._-]{2,60}$/.test(key)) {
@@ -594,7 +735,7 @@ export const adminRoutes = [
     return { text: readSiteForAdmin().texts.find((t) => t.key === key) };
   }},
 
-  { method: 'PUT', path: '/api/admin/site/texts', admin: true, handler: (ctx) => {
+  { method: 'PUT', path: '/api/admin/site/texts', admin: true, owner: true, handler: (ctx) => {
     const items = Array.isArray(ctx.body.items) ? ctx.body.items.slice(0, 400) : [];
     for (const item of items) {
       if (!item || !item.key) continue;
@@ -603,7 +744,7 @@ export const adminRoutes = [
     return { ok: true, site: readSiteForAdmin() };
   }},
 
-  { method: 'PUT', path: '/api/admin/site/texts/:key', admin: true, handler: (ctx) => {
+  { method: 'PUT', path: '/api/admin/site/texts/:key', admin: true, owner: true, handler: (ctx) => {
     const key = ctx.params.key;
     const row = get('SELECT * FROM site_texts WHERE key = ?', key);
     if (!row) throw new HttpError(404, 'Текст не найден');
@@ -619,12 +760,12 @@ export const adminRoutes = [
     return { text: readSiteForAdmin().texts.find((t) => t.key === key) };
   }},
 
-  { method: 'DELETE', path: '/api/admin/site/texts/:key', admin: true, handler: (ctx) => {
+  { method: 'DELETE', path: '/api/admin/site/texts/:key', admin: true, owner: true, handler: (ctx) => {
     run('DELETE FROM site_texts WHERE key = ?', ctx.params.key);
     return { ok: true };
   }},
 
-  { method: 'POST', path: '/api/admin/site/buttons', admin: true, handler: (ctx) => {
+  { method: 'POST', path: '/api/admin/site/buttons', admin: true, owner: true, handler: (ctx) => {
     const b = ctx.body;
     const slot = BUTTON_SLOTS.includes(b.slot) ? b.slot : 'hero';
     const res = run(
@@ -640,7 +781,7 @@ export const adminRoutes = [
     return { button: readSiteForAdmin().buttons.find((x) => x.id === Number(res.lastInsertRowid)) };
   }},
 
-  { method: 'PUT', path: '/api/admin/site/buttons/:id', admin: true, handler: (ctx) => {
+  { method: 'PUT', path: '/api/admin/site/buttons/:id', admin: true, owner: true, handler: (ctx) => {
     const id = Number(ctx.params.id);
     const row = get('SELECT * FROM site_buttons WHERE id = ?', id);
     if (!row) throw new HttpError(404, 'Кнопка не найдена');
@@ -658,18 +799,18 @@ export const adminRoutes = [
     return { button: readSiteForAdmin().buttons.find((x) => x.id === id) };
   }},
 
-  { method: 'DELETE', path: '/api/admin/site/buttons/:id', admin: true, handler: (ctx) => {
+  { method: 'DELETE', path: '/api/admin/site/buttons/:id', admin: true, owner: true, handler: (ctx) => {
     run('DELETE FROM site_buttons WHERE id = ?', Number(ctx.params.id));
     return { ok: true };
   }},
 
-  { method: 'POST', path: '/api/admin/site/buttons/:id/move', admin: true, handler: (ctx) => {
+  { method: 'POST', path: '/api/admin/site/buttons/:id/move', admin: true, owner: true, handler: (ctx) => {
     const moved = moveRow('site_buttons', Number(ctx.params.id), ctx.body.direction === 'up' ? 'up' : 'down');
     if (!moved) throw new HttpError(400, 'Дальше двигать некуда');
     return readSiteForAdmin();
   }},
 
-  { method: 'POST', path: '/api/admin/site/reset', admin: true, handler: (ctx) => {
+  { method: 'POST', path: '/api/admin/site/reset', admin: true, owner: true, handler: (ctx) => {
     const target = ['sections', 'texts', 'buttons'].includes(ctx.body.target) ? ctx.body.target : '';
     if (!target) throw new HttpError(400, 'Укажите, что восстановить: sections, texts или buttons');
     resetSitePart(target);
