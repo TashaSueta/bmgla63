@@ -169,6 +169,27 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+/* смена почты с подтверждением кодом */
+CREATE TABLE IF NOT EXISTS email_changes (
+  user_id    INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  new_email  TEXT NOT NULL,
+  code_hash  TEXT NOT NULL,
+  attempts   INTEGER NOT NULL DEFAULT 0,
+  sent_at    TEXT NOT NULL,
+  expires_at TEXT NOT NULL
+);
+
+/* журнал писем: код подтверждения всегда можно посмотреть в админ-панели */
+CREATE TABLE IF NOT EXISTS mail_outbox (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  to_email   TEXT NOT NULL,
+  subject    TEXT NOT NULL,
+  body       TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'queued', -- sent | failed | manual
+  error      TEXT,
+  created_at TEXT NOT NULL
+);
+
 /* журнал однажды выполненного наполнения: правки из админки не перезаписываются */
 CREATE TABLE IF NOT EXISTS seed_log (
   kind      TEXT NOT NULL,

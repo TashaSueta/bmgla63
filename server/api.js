@@ -11,6 +11,7 @@ import { saveImage, AVATAR_MAX } from './storage.js';
 import { normalizeSearch } from './search.js';
 import { readSite } from './site.js';
 import { readContacts } from './contacts.js';
+import { emailChangeState, requestEmailChange, confirmEmailChange, cancelEmailChange } from './email-change.js';
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[a-zA-Zа-яА-Я]{2,}$/;
 
@@ -423,6 +424,38 @@ export const apiRoutes = [
       run('UPDATE users SET password_hash = ? WHERE id = ?', hashPassword(next), user.id);
       run('DELETE FROM sessions WHERE user_id = ? AND token_hash <> ?', user.id, ctx.tokenHash || '');
       return { ok: true };
+    }
+  },
+
+  /* ---------- смена почты с подтверждением кодом ---------- */
+  {
+    method: 'GET', path: '/api/me/email',
+    handler: (ctx) => {
+      const user = requireUser(ctx);
+      return emailChangeState(user.id);
+    }
+  },
+  {
+    method: 'POST', path: '/api/me/email',
+    handler: async (ctx) => {
+      const user = requireUser(ctx);
+      return requestEmailChange(user, { email: ctx.body.email, password: ctx.body.password });
+    }
+  },
+  {
+    method: 'POST', path: '/api/me/email/confirm',
+    handler: (ctx) => {
+      const user = requireUser(ctx);
+      const result = confirmEmailChange(user, ctx.body.code);
+      return { ...result, user: publicUser(result.user) };
+    }
+  },
+  {
+    method: 'DELETE', path: '/api/me/email',
+    handler: (ctx) => {
+      const user = requireUser(ctx);
+      cancelEmailChange(user.id);
+      return { ok: true, ...emailChangeState(user.id) };
     }
   },
 

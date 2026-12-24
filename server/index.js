@@ -2,6 +2,7 @@
  * Сервер платформы «Белая мгла: Выживание».
  * Node.js + встроенная SQLite, без внешних зависимостей.
  */
+import './env.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';

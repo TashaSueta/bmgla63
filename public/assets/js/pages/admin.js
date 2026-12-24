@@ -16,7 +16,7 @@
   const editor = document.getElementById('editor');
   const nav = document.getElementById('adminNav');
   const GENRES = state.genres || [];
-  const OWNER_ONLY = ['site', 'games', 'news', 'guides', 'heroes', 'team', 'radio', 'contacts'];
+  const OWNER_ONLY = ['site', 'games', 'news', 'guides', 'heroes', 'team', 'radio', 'contacts', 'mail'];
   if (!isOwner) {
     nav.querySelectorAll('[data-section]').forEach((btn) => {
       if (OWNER_ONLY.includes(btn.dataset.section)) btn.remove();
@@ -25,7 +25,7 @@
 
   const esc = BM.esc;
   const api = BM.api;
-  const cache = { games: [], news: [], guides: [], heroes: [], team: [], radio: [], messages: [], users: [], chat: [], faq: [] };
+  const cache = { games: [], news: [], guides: [], heroes: [], team: [], radio: [], messages: [], users: [], chat: [], faq: [], mail: [] };
   let section = 'overview';
 
   /* ================= утилиты ================= */
@@ -1054,6 +1054,78 @@
       </div>`;
   }
 
+  /* ================= почта ================= */
+  async function renderMail() {
+    view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
+    const data = await api('/api/admin/mail');
+    cache.mail = data.items || [];
+    const t = data.transport || {};
+    const pending = data.pending || [];
+    const badge = (status) => status === 'sent'
+      ? '<span class="badge on">отправлено</span>'
+      : status === 'failed'
+        ? '<span class="badge off">ошибка</span>'
+        : '<span class="badge warn">только в журнале</span>';
+
+    view.innerHTML = `
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow">Письма и подтверждения</span>
+          <h1 class="section-title mt-1" style="font-size:1.6rem">Почта</h1>
+          <p class="section-sub mt-1">Пользователи меняют адрес в личном кабинете: новый адрес вступает в силу только после ввода кода из письма. Здесь — журнал отправленных писем и активные запросы.</p>
+        </div>
+        <div class="flex gap-1 wrap">
+          <button class="btn btn-emerald btn-sm" data-action="mail-test">Проверить отправку</button>
+          ${cache.mail.length ? '<button class="btn btn-danger btn-sm" data-action="mail-clear">Очистить журнал</button>' : ''}
+        </div>
+      </div>
+
+      <div class="notice ${t.configured ? 'emerald' : ''} mb-3">
+        ${t.configured
+          ? `SMTP настроен: <b>${esc(t.host)}:${esc(String(t.port))}</b> ${t.secure ? '(SSL)' : '(STARTTLS)'}, отправитель <b>${esc(t.from)}</b>.`
+          : `SMTP не настроен — письма не уходят. Коды сохраняются в журнале ниже, а пользователю показываются прямо на странице.<br>
+             Задайте <code>SMTP_HOST</code>, <code>SMTP_PORT</code>, <code>SMTP_USER</code>, <code>SMTP_PASS</code>, <code>SMTP_FROM</code>
+             и перезапустите сервер (для mail.ru и Яндекса нужен пароль приложения, порт 465 + <code>SMTP_SECURE=1</code>).`}
+      </div>
+
+      ${pending.length ? `
+        <div class="contact-card mb-3" style="padding:18px">
+          <h3 style="font-size:1rem;margin-bottom:12px">Ожидают подтверждения</h3>
+          <div class="table-wrap" style="border:0">
+            <table>
+              <thead><tr><th>Пользователь</th><th>Текущая почта</th><th>Новая почта</th><th>Попытки</th><th>Действует до</th></tr></thead>
+              <tbody>${pending.map((p) => `
+                <tr>
+                  <td><div class="t">${esc(p.display_name || p.username)}</div><div class="s">@${esc(p.username)}</div></td>
+                  <td class="dim" style="font-size:12px">${esc(p.current_email)}</td>
+                  <td style="font-size:12.5px">${esc(p.new_email)}</td>
+                  <td>${p.attempts} / 5</td>
+                  <td class="dim" style="font-size:12px">${fmtDateTime(p.expires_at)}</td>
+                </tr>`).join('')}
+              </tbody>
+            </table>
+          </div>
+        </div>` : ''}
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Дата</th><th>Кому</th><th>Тема</th><th>Статус</th><th>Текст</th><th></th></tr></thead>
+          <tbody>${cache.mail.length ? cache.mail.map((m) => `
+            <tr>
+              <td class="dim" style="font-size:12px;white-space:nowrap">${fmtDateTime(m.created_at)}</td>
+              <td style="font-size:12.5px">${esc(m.to_email)}</td>
+              <td style="font-size:12.5px">${esc(m.subject)}${m.error ? `<div class="s" style="color:#ffb4a8;font-size:11px">${esc(m.error)}</div>` : ''}</td>
+              <td>${badge(m.status)}</td>
+              <td><details><summary class="dim" style="cursor:pointer;font-size:12px">показать</summary>
+                <pre style="white-space:pre-wrap;font-size:12px;max-width:420px;margin:8px 0 0;color:var(--ink-2)">${esc(m.body)}</pre>
+              </details></td>
+              <td><button class="btn btn-danger btn-sm" data-action="mail-delete" data-id="${m.id}">Удалить</button></td>
+            </tr>`).join('') : '<tr><td colspan="6"><div class="empty-state" style="border:0">Писем пока нет</div></td></tr>'}
+          </tbody>
+        </table>
+      </div>`;
+  }
+
   /* ================= пользователи и модерация ================= */
   async function renderUsers() {
     view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
@@ -1212,6 +1284,7 @@
       if (name === 'heroes') await renderHeroes();
       if (name === 'team') await renderTeam();
       if (name === 'radio') await renderRadio();
+      if (name === 'mail') await renderMail();
       if (name === 'messages') await renderMessages();
       if (name === 'chat') await renderChat();
       if (name === 'contacts') await renderContacts();
@@ -1414,6 +1487,35 @@
           if (!confirm('Удалить станцию?')) return;
           await api(`/api/admin/radio/${id}`, { method: 'DELETE' });
           BM.toast('Станция удалена'); renderRadio(); break;
+
+        case 'mail-test': {
+          openEditor({
+            title: 'Проверка отправки почты',
+            wide: false,
+            values: { to: state.user.email || '' },
+            fields: [{ name: 'to', label: 'Куда отправить тестовое письмо', type: 'email', full: true, required: true }],
+            submitText: 'Отправить',
+            onSubmit: async (v) => {
+              const data = await api('/api/admin/mail/test', { method: 'POST', body: { to: v.to.trim() } });
+              closeEditor();
+              BM.toast(`Письмо отправлено на ${data.to}`);
+              renderMail();
+            }
+          });
+          break;
+        }
+        case 'mail-delete':
+          if (!confirm('Удалить письмо из журнала?')) return;
+          await api(`/api/admin/mail/${id}`, { method: 'DELETE' });
+          BM.toast('Письмо удалено');
+          renderMail();
+          break;
+        case 'mail-clear':
+          if (!confirm('Очистить весь журнал писем?')) return;
+          await api('/api/admin/mail', { method: 'DELETE' });
+          BM.toast('Журнал очищен');
+          renderMail();
+          break;
 
         case 'message-read':
           await api(`/api/admin/messages/${id}/read`, { method: 'PUT' });

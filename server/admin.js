@@ -9,6 +9,8 @@ import {
   readSiteForAdmin, resetSitePart, moveRow, SECTION_KINDS, BUTTON_SLOTS, BUTTON_VARIANTS
 } from './site.js';
 import { readContacts, saveContacts } from './contacts.js';
+import { listOutbox } from './email-change.js';
+import { sendMail, mailStatus } from './mailer.js';
 
 const str = (value, field, { min = 0, max = 5000, required = true } = {}) => {
   const out = String(value ?? '').trim();
@@ -615,6 +617,41 @@ export const adminRoutes = [
     });
     ctx.res.end(file);
     return null;
+  }},
+
+  /* ---------- почта: журнал писем и проверка отправки ---------- */
+  { method: 'GET', path: '/api/admin/mail', admin: true, owner: true, handler: () => {
+    return { transport: mailStatus(), ...listOutbox(100) };
+  }},
+
+  { method: 'POST', path: '/api/admin/mail/test', admin: true, owner: true, handler: async (ctx) => {
+    const to = String(ctx.body.to || ctx.user.email || '').trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new HttpError(400, 'Некорректный адрес');
+    if (!mailStatus().configured) {
+      throw new HttpError(400, 'SMTP не настроен: задайте SMTP_HOST, SMTP_FROM и (обычно) SMTP_USER/SMTP_PASS, затем перезапустите сервер');
+    }
+    const subject = 'Проверка почты — Белая мгла';
+    const text = `Это тестовое письмо с платформы «Белая мгла: Выживание».\n\nЕсли вы его видите, SMTP настроен верно.\nОтправлено: ${nowIso()}`;
+    try {
+      await sendMail({ to, subject, text });
+    } catch (err) {
+      run('INSERT INTO mail_outbox (to_email, subject, body, status, error, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+        to, subject, text, 'failed', String(err.message || err).slice(0, 300), nowIso());
+      throw new HttpError(502, `Не удалось отправить письмо: ${err.message}`);
+    }
+    run('INSERT INTO mail_outbox (to_email, subject, body, status, created_at) VALUES (?, ?, ?, ?, ?)',
+      to, subject, text, 'sent', nowIso());
+    return { ok: true, to };
+  }},
+
+  { method: 'DELETE', path: '/api/admin/mail/:id', admin: true, owner: true, handler: (ctx) => {
+    run('DELETE FROM mail_outbox WHERE id = ?', Number(ctx.params.id));
+    return { ok: true };
+  }},
+
+  { method: 'DELETE', path: '/api/admin/mail', admin: true, owner: true, handler: () => {
+    run('DELETE FROM mail_outbox');
+    return { ok: true };
   }},
 
   /* служебный генератор адреса */

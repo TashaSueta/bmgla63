@@ -247,6 +247,142 @@
     }
   });
 
+  /* ---------- смена почты с подтверждением кодом ---------- */
+  const email = {
+    current: document.getElementById('currentEmail'),
+    form: document.getElementById('emailForm'),
+    confirm: document.getElementById('emailConfirmForm'),
+    error: document.getElementById('emailError'),
+    ok: document.getElementById('emailOk'),
+    code: document.getElementById('emailCode'),
+    hint: document.getElementById('emailDeliveryHint'),
+    resend: document.getElementById('emailResendBtn'),
+    cancel: document.getElementById('emailCancelBtn')
+  };
+  let emailPassword = '';
+  let resendTimer = null;
+  let emailManualCode = '';
+
+  function emailFlash(errorText, okText) {
+    email.error.classList.remove('show');
+    email.ok.classList.remove('show');
+    if (errorText) { email.error.textContent = errorText; email.error.classList.add('show'); }
+    if (okText) { email.ok.textContent = okText; email.ok.classList.add('show'); }
+  }
+
+  function startResendCountdown(seconds) {
+    clearInterval(resendTimer);
+    let left = Math.max(0, Math.round(Number(seconds) || 0));
+    const paint = () => {
+      email.resend.disabled = left > 0;
+      email.resend.textContent = left > 0 ? `Отправить снова (${left} с)` : 'Отправить код снова';
+    };
+    paint();
+    if (left <= 0) return;
+    resendTimer = setInterval(() => {
+      left -= 1;
+      if (left <= 0) { clearInterval(resendTimer); left = 0; }
+      paint();
+    }, 1000);
+  }
+
+  function showPending(pending) {
+    if (!pending) {
+      email.confirm.style.display = 'none';
+      email.code.value = '';
+      emailManualCode = '';
+      clearInterval(resendTimer);
+      email.resend.disabled = true;
+      email.resend.textContent = 'Отправить код снова';
+      return;
+    }
+    email.confirm.style.display = 'block';
+    email.hint.textContent = emailManualCode
+      ? `SMTP не настроен — тестовый режим. Код: ${emailManualCode}. Действует 15 минут.`
+      : `Код отправлен на ${pending.newEmail} и действует 15 минут. Не пришёл? Проверьте «Спам» или запросите новый.`;
+    startResendCountdown(pending.resendIn);
+  }
+
+  async function loadEmailState() {
+    try {
+      const data = await BM.api('/api/me/email');
+      email.current.textContent = data.email || user.email;
+      showPending(data.pending);
+    } catch (err) {
+      email.current.textContent = user.email || '—';
+      emailFlash(err.message);
+    }
+  }
+
+  async function requestEmailCode() {
+    const emailValue = document.getElementById('newEmail').value.trim();
+    if (!emailValue) { emailFlash('Укажите новую почту'); return; }
+    emailPassword = document.getElementById('emailPassword').value || emailPassword;
+    if (!emailPassword) { emailFlash('Введите текущий пароль'); return; }
+    emailFlash();
+    try {
+      const data = await BM.api('/api/me/email', {
+        method: 'POST',
+        body: { email: emailValue, password: emailPassword }
+      });
+      emailManualCode = data.code || '';
+      showPending(data.pending);
+      emailFlash(data.warning || '', data.delivery === 'email'
+        ? `Код отправлен на ${emailValue}`
+        : 'Код сформирован — SMTP не настроен, он показан ниже');
+      email.code.focus();
+    } catch (err) {
+      if (err.status === 429) startResendCountdown(60);
+      emailFlash(err.message);
+    }
+  }
+
+  email.form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    await requestEmailCode();
+  });
+
+  email.resend.addEventListener('click', async () => {
+    if (email.resend.disabled) return;
+    await requestEmailCode();
+  });
+
+  email.confirm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    emailFlash();
+    try {
+      const data = await BM.api('/api/me/email/confirm', {
+        method: 'POST',
+        body: { code: email.code.value.trim() }
+      });
+      user = data.user;
+      BM.state.user = data.user;
+      renderHead();
+      BM.mountHeader();
+      email.current.textContent = data.user.email;
+      emailManualCode = '';
+      showPending(null);
+      email.form.reset();
+      emailPassword = '';
+      emailFlash('', 'Почта обновлена — используйте новый адрес для входа и связи');
+    } catch (err) {
+      emailFlash(err.message);
+    }
+  });
+
+  email.cancel.addEventListener('click', async () => {
+    try {
+      await BM.api('/api/me/email', { method: 'DELETE' });
+      emailManualCode = '';
+      showPending(null);
+      emailFlash('', 'Смена почты отменена');
+    } catch (err) {
+      emailFlash(err.message);
+    }
+  });
+
+  loadEmailState();
+
   document.getElementById('logoutBtnAccount').addEventListener('click', async () => {
     await BM.api('/api/auth/logout', { method: 'POST' });
     location.href = '/';

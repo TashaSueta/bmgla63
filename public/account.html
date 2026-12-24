@@ -73,6 +73,42 @@
 
       <section class="tab-panel" id="panel-security">
         <div class="contact-card" style="max-width:560px">
+          <h3 style="font-size:1.05rem;margin-bottom:10px">Электронная почта</h3>
+          <p class="muted" style="font-size:13px;margin-bottom:10px">
+            Текущий адрес: <b id="currentEmail">—</b>. Новый адрес подтверждается кодом из письма —
+            только после этого он попадёт в профиль.
+          </p>
+          <div class="form-error" id="emailError"></div>
+          <div class="form-ok" id="emailOk"></div>
+
+          <form id="emailForm">
+            <div class="field">
+              <label for="newEmail">Новая почта</label>
+              <input class="input" id="newEmail" type="email" autocomplete="email" placeholder="name@example.com" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="emailPassword">Текущий пароль</label>
+              <input class="input" id="emailPassword" type="password" autocomplete="current-password" required>
+              <div class="hint">Пароль нужен, чтобы аккаунт нельзя было перевести на чужую почту из чужой сессии.</div>
+            </div>
+            <button class="btn btn-emerald" type="submit" id="emailRequestBtn">Получить код</button>
+          </form>
+
+          <form id="emailConfirmForm" class="mt-3" style="display:none;border-top:1px solid var(--line);padding-top:14px">
+            <div class="field">
+              <label for="emailCode">Код из письма</label>
+              <input class="input" id="emailCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="123456" required>
+              <div class="hint" id="emailDeliveryHint"></div>
+            </div>
+            <div class="flex gap-1 wrap">
+              <button class="btn btn-emerald" type="submit">Подтвердить и сменить</button>
+              <button class="btn btn-ghost" type="button" id="emailResendBtn" disabled>Отправить код снова</button>
+              <button class="btn btn-ghost" type="button" id="emailCancelBtn">Отменить</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="contact-card mt-3" style="max-width:560px">
           <h3 style="font-size:1.1rem;margin-bottom:16px">Смена пароля</h3>
           <div class="form-error" id="passwordError"></div>
           <div class="form-ok" id="passwordOk"></div>

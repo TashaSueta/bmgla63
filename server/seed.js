@@ -49,7 +49,7 @@ export function seed({ force = false } = {}) {
   /* --- пользователи --- */
   ensureUser({
     username: ADMIN_LOGIN,
-    email: 'admin@belaya-mgla.ru',
+    email: 'vip1presona38@mail.ru',
     password: ADMIN_PASSWORD,
     role: 'admin',
     displayName: 'Северный',
