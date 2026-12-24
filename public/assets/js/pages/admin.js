@@ -351,7 +351,7 @@
               <div><div class="uz-title">Выбрать ZIP-архив</div><div class="uz-sub">До 40 МБ · внутри обязателен index.html</div></div>
               <input type="file" id="${zipInputId}" accept=".zip,application/zip">
             </label>
-            <div class="hint" id="zipState">${game && game.gameType === 'upload' && game.gamePath ? 'Загруженный архив уже установлен — новый заменит его.' : 'Архив не загружен.'}</div>
+            <div class="hint" id="zipState">${game && game.gameType === 'upload' ? 'Архив игры установлен — новый ZIP заменит его.' : (game && game.gameType === 'external' ? 'Используется внешняя ссылка на игру.' : 'Архив не загружен.')}</div>
           </div>
           <div class="field full">
             <label>Скриншоты</label>
