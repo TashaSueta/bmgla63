@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 import { get, run, ROOT, DB_FILE } from './db.js';
-import { seed, seedContent, isSeeded, ADMIN_LOGIN, ADMIN_PASSWORD } from './seed.js';
+import { seed, seedContent, isSeeded, ADMIN_LOGIN, ADMIN_PASSWORD, ADMIN_PASSWORD_FROM_ENV } from './seed.js';
 import { seedSite } from './site.js';
 import { parseCookies, readJson, readMultipart, sendJson, serveFile, safeJoin, HttpError, mimeFor } from './http.js';
 import { userFromToken } from './auth.js';
@@ -29,7 +29,13 @@ const seededNow = seed();
 seedSite();
 seedContent();
 if (seededNow) {
-  console.log(`[seed] База создана. Администратор: ${ADMIN_LOGIN} / ${ADMIN_PASSWORD}`);
+  console.log(`[seed] База создана. Логин администратора: ${ADMIN_LOGIN}`);
+  if (ADMIN_PASSWORD_FROM_ENV) {
+    console.log('[seed] Пароль администратора взят из ADMIN_PASSWORD.');
+  } else {
+    console.log(`[seed] Сгенерированный пароль: ${ADMIN_PASSWORD}`);
+    console.log('[seed] Сохраните его и смените в «Личный кабинет → Безопасность».');
+  }
 }
 if (!isSeeded()) console.warn('[seed] База пуста — проверьте права на data/');
 
