@@ -1,6 +1,25 @@
 /* Личный кабинет */
 (async function () {
   const state = await BM.ready;
+
+  /* На GitHub Pages кабинета нет — вместо редиректа на форму входа показываем пояснение. */
+  if (BM.static) {
+    const main = document.querySelector('main');
+    if (main) {
+      main.innerHTML = `
+        <div class="container section">
+          <h1 style="margin-bottom:8px">Личный кабинет</h1>
+          <p class="muted" style="max-width:640px">Избранное, история запусков, смена пароля и почты, загрузка аватара — всё это требует сервера и базы данных.</p>
+          ${BM.staticNoteHtml(BM.STATIC_NOTE)}
+          <div class="flex gap-2 wrap mt-3">
+            <a class="btn btn-emerald" href="/library">Библиотека игр</a>
+            <a class="btn btn-ghost" href="/news">Новости</a>
+          </div>
+        </div>`;
+    }
+    return;
+  }
+
   if (!state.user) {
     location.href = `/login?next=${encodeURIComponent('/account')}`;
     return;

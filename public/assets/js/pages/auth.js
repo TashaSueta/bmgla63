@@ -4,6 +4,22 @@
 
   const form = document.getElementById('authForm');
   if (!form) return;
+
+  /* На GitHub Pages сервера нет — вместо формы показываем пояснение. */
+  if (BM.static) {
+    const box = document.querySelector('.auth-form') || form.parentElement;
+    const isRegister = form.dataset.mode !== 'login';
+    box.innerHTML = `
+      <h1>${isRegister ? 'Регистрация' : 'Вход'} недоступен${isRegister ? 'а' : ''} в демо-версии</h1>
+      <p class="sub">Это статический снимок сайта на GitHub Pages: здесь нет сервера, базы данных и сессий.</p>
+      ${BM.staticNoteHtml('Логин, регистрация и личный кабинет работают в полной версии — на сервере Node.js.')}
+      <div class="flex gap-2 wrap mt-3">
+        <a class="btn btn-emerald" href="/library">В библиотеку игр</a>
+        <a class="btn btn-ghost" href="/">На главную</a>
+      </div>`;
+    return;
+  }
+
   const mode = form.dataset.mode;
   const errBox = document.getElementById('authError');
   const submit = document.getElementById('authSubmit');
