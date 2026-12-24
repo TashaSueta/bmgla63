@@ -42,14 +42,14 @@
       </div>
       <div class="flex" style="flex-direction:column;gap:18px">
         ${events.map((ev) => {
-          const s = dayMonth(ev.startsAt);
+          const s = ev.startsAt ? dayMonth(ev.startsAt) : null;
           return `<a class="event-card reveal" href="${ev.url}">
             <div class="event-img">${ev.cover ? `<img src="${BM.esc(ev.cover)}" alt="">` : ''}</div>
             <div class="event-body">
               <div class="flex center gap-2 wrap">
-                <div class="event-date-badge"><span class="d">${s.d}</span><span class="m">${s.m}</span></div>
+                ${s ? `<div class="event-date-badge"><span class="d">${s.d}</span><span class="m">${s.m}</span></div>` : ''}
                 <div>
-                  <span class="news-tag">Ивент · ${countdown(ev.startsAt)}</span>
+                  <span class="news-tag">Ивент · ${ev.endsAt ? countdown(ev.endsAt) : 'постоянный режим'}</span>
                   <h3 style="font-size:1.15rem;margin-top:8px">${BM.esc(ev.title)}</h3>
                 </div>
               </div>

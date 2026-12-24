@@ -1804,8 +1804,10 @@ tr.row-blocked td { opacity: 0.78; }
 }
 .dock-toggle {
   position: relative;
-  width: 52px;
-  height: 52px;
+  width: 54px;
+  height: 54px;
+  touch-action: none;
+  cursor: grab;
   display: grid;
   place-items: center;
   border-radius: 16px;
@@ -1817,7 +1819,9 @@ tr.row-blocked td { opacity: 0.78; }
   box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.9);
   transition: transform 0.2s var(--ease), border-color 0.2s;
 }
-.dock-toggle:hover { transform: translateY(-2px); border-color: rgba(62, 224, 165, 0.5); }
+.dock-toggle:hover { border-color: rgba(62, 224, 165, 0.5); }
+.dock-toggle:active { cursor: grabbing; }
+.dock.dragged .dock-toggle { box-shadow: 0 22px 50px -18px rgba(0, 0, 0, 0.95); }
 .dock-eq {
   position: absolute;
   inset: 0;
@@ -1857,6 +1861,16 @@ tr.row-blocked td { opacity: 0.78; }
   transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
 }
 .dock.open .dock-panel { opacity: 1; transform: none; pointer-events: auto; }
+.dock-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
 .dock-tabs { display: flex; gap: 4px; margin-bottom: 12px; padding: 3px; background: rgba(255, 255, 255, 0.04); border-radius: 11px; }
 .dock-tabs button {
   flex: 1;
@@ -2028,47 +2042,6 @@ tr.row-blocked td { opacity: 0.78; }
 .chat-form textarea:focus { border-color: rgba(62, 224, 165, 0.45); box-shadow: 0 0 0 4px rgba(62, 224, 165, 0.08); }
 .chat-guest { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .chat-guest p { margin: 0; font-size: 13px; color: var(--muted); max-width: 560px; }
-
-/* ============================================================
-   Плейлист топ-100
-   ============================================================ */
-.playlist-section { padding-top: 0; }
-.playlist {
-  max-height: 460px;
-  overflow-y: auto;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: rgba(255, 255, 255, 0.02);
-  padding: 6px;
-}
-.playlist::-webkit-scrollbar { width: 6px; }
-.playlist::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.12); border-radius: 6px; }
-.track {
-  width: 100%;
-  display: grid;
-  grid-template-columns: 34px 1fr auto;
-  gap: 12px;
-  align-items: center;
-  padding: 9px 12px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--ink-2);
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.16s, color 0.16s;
-}
-.track:hover { background: rgba(255, 255, 255, 0.05); color: #fff; }
-.track.active { background: rgba(62, 224, 165, 0.12); color: #d6fff0; }
-.track-num { font-size: 11px; color: var(--dim); font-variant-numeric: tabular-nums; }
-.track.active .track-num { color: var(--emerald); }
-.track-name { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.track-name b { font-weight: 700; color: var(--ink); }
-.track.active .track-name b { color: #fff; }
-.track-flag { font-size: 11px; color: var(--dim); }
-.track.active .track-flag { color: var(--emerald); }
-.track.playing .track-flag { animation: dockEq 0.9s infinite ease-in-out; }
 
 /* ============================================================
    Карточки гайдов с избранным

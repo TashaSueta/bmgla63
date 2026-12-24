@@ -383,13 +383,12 @@ export const adminRoutes = [
   { method: 'POST', path: '/api/admin/heroes', admin: true, handler: (ctx) => {
     const b = ctx.body;
     const res = run(
-      `INSERT INTO heroes (name, generation, role, element, description, quote, image, power,
+      `INSERT INTO heroes (name, generation, role, description, quote, image, power,
         skills, useful, fragments, rarity, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       str(b.name, 'Имя', { min: 2, max: 60 }),
       ['I', 'II', 'III', 'IV', 'V'].includes(b.generation) ? b.generation : 'I',
       str(b.role, 'Роль', { required: false, max: 60 }),
-      str(b.element, 'Стихия', { required: false, max: 30 }) || 'Лёд',
       str(b.description, 'Описание', { required: false, max: 1000 }),
       str(b.quote, 'Цитата', { required: false, max: 120 }) || null,
       maybeUrl(b.image),
@@ -408,12 +407,11 @@ export const adminRoutes = [
     if (!row) throw new HttpError(404, 'Герой не найден');
     const b = ctx.body;
     run(
-      `UPDATE heroes SET name = ?, generation = ?, role = ?, element = ?, description = ?, quote = ?, image = ?,
+      `UPDATE heroes SET name = ?, generation = ?, role = ?, description = ?, quote = ?, image = ?,
         power = ?, skills = ?, useful = ?, fragments = ?, rarity = ?, sort_order = ? WHERE id = ?`,
       str(b.name ?? row.name, 'Имя', { min: 2, max: 60 }),
       ['I', 'II', 'III', 'IV', 'V'].includes(b.generation) ? b.generation : row.generation,
       str(b.role ?? row.role, 'Роль', { required: false, max: 60 }),
-      str(b.element ?? row.element, 'Стихия', { required: false, max: 30 }),
       str(b.description ?? row.description, 'Описание', { required: false, max: 1000 }),
       b.quote === undefined ? row.quote : str(b.quote, 'Цитата', { required: false, max: 120 }) || null,
       b.image === undefined ? row.image : maybeUrl(b.image),
@@ -569,47 +567,6 @@ export const adminRoutes = [
   }},
 
   /* ---------- музыка, контакты, FAQ ---------- */
-  { method: 'GET', path: '/api/admin/tracks', admin: true, owner: true, handler: () => ({
-    tracks: all('SELECT * FROM tracks ORDER BY sort_order ASC, id ASC').map((row) => ({
-      id: row.id, artist: row.artist, title: row.title,
-      audioUrl: row.audio_url || '', linkUrl: row.link_url || '',
-      sortOrder: row.sort_order, active: !!row.active
-    }))
-  })},
-  { method: 'POST', path: '/api/admin/tracks', admin: true, owner: true, handler: (ctx) => {
-    const b = ctx.body;
-    const res = run(
-      'INSERT INTO tracks (artist, title, audio_url, link_url, sort_order, active) VALUES (?, ?, ?, ?, ?, ?)',
-      str(b.artist, 'Исполнитель', { min: 1, max: 80 }),
-      str(b.title, 'Название', { min: 1, max: 120 }),
-      str(b.audioUrl, 'Ссылка на аудио', { required: false, max: 500 }) || null,
-      str(b.linkUrl, 'Ссылка на трек', { required: false, max: 500 }) || null,
-      asInt(b.sortOrder, asInt(get('SELECT MAX(sort_order) AS m FROM tracks').m, 0) + 10),
-      b.active === undefined ? 1 : (b.active ? 1 : 0)
-    );
-    return { ok: true, id: Number(res.lastInsertRowid) };
-  }},
-  { method: 'PUT', path: '/api/admin/tracks/:id', admin: true, owner: true, handler: (ctx) => {
-    const id = Number(ctx.params.id);
-    const row = get('SELECT * FROM tracks WHERE id = ?', id);
-    if (!row) throw new HttpError(404, 'Трек не найден');
-    const b = ctx.body;
-    run(
-      'UPDATE tracks SET artist = ?, title = ?, audio_url = ?, link_url = ?, sort_order = ?, active = ? WHERE id = ?',
-      str(b.artist ?? row.artist, 'Исполнитель', { min: 1, max: 80 }),
-      str(b.title ?? row.title, 'Название', { min: 1, max: 120 }),
-      b.audioUrl === undefined ? row.audio_url : (str(b.audioUrl, 'Ссылка на аудио', { required: false, max: 500 }) || null),
-      b.linkUrl === undefined ? row.link_url : (str(b.linkUrl, 'Ссылка на трек', { required: false, max: 500 }) || null),
-      b.sortOrder === undefined ? row.sort_order : asInt(b.sortOrder, row.sort_order),
-      b.active === undefined ? row.active : (b.active ? 1 : 0),
-      id
-    );
-    return { ok: true };
-  }},
-  { method: 'DELETE', path: '/api/admin/tracks/:id', admin: true, owner: true, handler: (ctx) => {
-    run('DELETE FROM tracks WHERE id = ?', Number(ctx.params.id));
-    return { ok: true };
-  }},
   { method: 'GET', path: '/api/admin/contacts', admin: true, owner: true, handler: () => readContacts() },
   { method: 'PUT', path: '/api/admin/contacts', admin: true, owner: true, handler: (ctx) => {
     saveContacts(ctx.body.info || ctx.body || {});

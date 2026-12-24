@@ -35,7 +35,6 @@
         ${h.image
           ? `<img src="${BM.esc(h.image)}" alt="${BM.esc(h.name)}" loading="lazy" onerror="this.remove()">`
           : ''}
-        <span class="hero-element">${BM.esc(h.element)}</span>
         <span class="hero-rarity ${RARITY_CLASS[h.rarity] || 'common'}">${BM.esc(h.rarity || 'Обычный')}</span>
         <div class="hero-hover">
           <span class="hero-hover-gen">Поколение ${BM.esc(h.generation)}</span>

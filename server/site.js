@@ -94,8 +94,6 @@ export const DEFAULT_TEXTS = [
   { key: 'home.chat.send', label: 'Чат: кнопка отправки', page: 'Главная', value: 'Отправить' },
   { key: 'home.chat.guest', label: 'Чат: текст для гостей', page: 'Главная', value: 'Писать в чат могут только зарегистрированные выжившие. Войдите или создайте аккаунт — это займёт минуту.' },
   { key: 'home.chat.empty', label: 'Чат: пустой чат', page: 'Главная', value: 'Пока тихо. Напишите первое сообщение — и станция ответит.' },
-  { key: 'home.playlist.title', label: 'Плейлист: заголовок', page: 'Главная', value: 'Топ-100 треков России' },
-  { key: 'home.playlist.sub', label: 'Плейлист: подпись', page: 'Главная', value: 'Популярное на сегодня · обновляется администрацией' },
 
   /* библиотека */
   { key: 'library.eyebrow', label: 'Надзаголовок', page: 'Библиотека игр', value: 'Каталог платформы' },
@@ -104,13 +102,13 @@ export const DEFAULT_TEXTS = [
 
   /* новости */
   { key: 'news.eyebrow', label: 'Надзаголовок', page: 'Новости', value: 'Станция жива' },
-  { key: 'news.title', label: 'Заголовок страницы', page: 'Новости', value: 'Интересные новости' },
-  { key: 'news.lead', label: 'Описание страницы', page: 'Новости', kind: 'textarea', value: 'Что происходит на станции: обновления игр, события, находки и короткие заметки редакции.' },
+  { key: 'news.title', label: 'Заголовок страницы', page: 'Новости', value: 'Новости и обновления' },
+  { key: 'news.lead', label: 'Описание страницы', page: 'Новости', kind: 'textarea', value: 'Обновления «Белой мглы», ивенты и разборы патчей: коротко о том, что изменилось в игре.' },
 
   /* гайды */
-  { key: 'guides.eyebrow', label: 'Надзаголовок', page: 'Гайды и ивенты', value: 'Помощь по станции' },
+  { key: 'guides.eyebrow', label: 'Надзаголовок', page: 'Гайды и ивенты', value: 'База знаний' },
   { key: 'guides.title', label: 'Заголовок страницы', page: 'Гайды и ивенты', value: 'Гайды и ивенты' },
-  { key: 'guides.lead', label: 'Описание страницы', page: 'Гайды и ивенты', kind: 'textarea', value: 'Инструкции, разборы механик и календарь событий. Если что-то не получается — начните отсюда.' },
+  { key: 'guides.lead', label: 'Описание страницы', page: 'Гайды и ивенты', kind: 'textarea', value: 'Гайды по игре и разборы событий: топка, войска, лабиринт, остров и режимы «Белой мглы».' },
 
   /* герои */
   { key: 'heroes.eyebrow', label: 'Надзаголовок', page: 'Герои', value: 'Лор платформы' },
@@ -216,7 +214,7 @@ export function readSiteForAdmin() {
 /* ---------- наполнение по умолчанию ---------- */
 
 const SEED_FLAG = 'site_seed_version';
-const SEED_VERSION = '3';
+const SEED_VERSION = '4';
 
 let sectionOrder = 100;
 function insertSection(section) {
@@ -265,7 +263,14 @@ export function seedSite() {
       link_href = '/guides', link_label = 'Все гайды →'
      WHERE key = 'guides-new' AND builtin = 1`
   );
-  run("DELETE FROM site_texts WHERE key = 'home.stat.plays'");
+  run("DELETE FROM site_texts WHERE key IN ('home.stat.plays', 'home.stat.heroes', 'home.playlist.title', 'home.playlist.sub')");
+
+  /* v4: новости и гайды теперь про саму игру «Белая мгла» */
+  const copyText = (key, value) => run("UPDATE site_texts SET value = ? WHERE key = ? AND builtin = 1", value, key);
+  copyText('news.title', 'Новости и обновления');
+  copyText('news.lead', 'Обновления «Белой мглы», ивенты и разборы патчей: коротко о том, что изменилось в игре.');
+  copyText('guides.eyebrow', 'База знаний');
+  copyText('guides.lead', 'Гайды по игре и разборы событий: топка, войска, лабиринт, остров и режимы «Белой мглы».');
 
   for (const [index, text] of DEFAULT_TEXTS.entries()) {
     run(

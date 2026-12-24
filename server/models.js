@@ -128,7 +128,6 @@ export const serializeHero = (row) => ({
   name: row.name,
   generation: row.generation,
   role: row.role,
-  element: row.element,
   rarity: row.rarity || 'Обычный',
   description: row.description,
   useful: row.useful || '',

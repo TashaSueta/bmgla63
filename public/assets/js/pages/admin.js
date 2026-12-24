@@ -16,7 +16,7 @@
   const editor = document.getElementById('editor');
   const nav = document.getElementById('adminNav');
   const GENRES = state.genres || [];
-  const OWNER_ONLY = ['site', 'games', 'news', 'guides', 'heroes', 'team', 'radio', 'tracks', 'contacts'];
+  const OWNER_ONLY = ['site', 'games', 'news', 'guides', 'heroes', 'team', 'radio', 'contacts'];
   if (!isOwner) {
     nav.querySelectorAll('[data-section]').forEach((btn) => {
       if (OWNER_ONLY.includes(btn.dataset.section)) btn.remove();
@@ -25,7 +25,7 @@
 
   const esc = BM.esc;
   const api = BM.api;
-  const cache = { games: [], news: [], guides: [], heroes: [], team: [], radio: [], messages: [], users: [], tracks: [], chat: [], faq: [] };
+  const cache = { games: [], news: [], guides: [], heroes: [], team: [], radio: [], messages: [], users: [], chat: [], faq: [] };
   let section = 'overview';
 
   /* ================= утилиты ================= */
@@ -195,7 +195,6 @@
         <div class="stat-card"><div class="v">${data.stats.totalGames}</div><div class="k">всего игр</div></div>
         <div class="stat-card"><div class="v">${data.stats.publishedGames}</div><div class="k">опубликовано</div></div>
         <div class="stat-card"><div class="v">${data.stats.draftGames}</div><div class="k">черновиков</div></div>
-        <div class="stat-card"><div class="v">${BM.fmtPlays(data.stats.plays)}</div><div class="k">запусков</div></div>
         <div class="stat-card"><div class="v">${data.stats.users}</div><div class="k">пользователей</div></div>
         <div class="stat-card"><div class="v">${data.stats.unreadMessages}</div><div class="k">новых сообщений</div></div>
       </div>
@@ -557,19 +556,18 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Герой</th><th>Поколение</th><th>Роль</th><th>Стихия</th><th>Сила</th><th>Действия</th></tr></thead>
+          <thead><tr><th>Герой</th><th>Поколение</th><th>Роль</th><th>Полезность</th><th>Действия</th></tr></thead>
           <tbody>${data.heroes.map((h) => `
             <tr>
               <td><div class="table-game">${h.image ? `<img src="${esc(h.image)}" style="width:44px;height:44px;border-radius:10px;object-fit:cover" alt="">` : thumb(null, 44, 44)}<div><div class="t">${esc(h.name)}</div><div class="s">«${esc(h.quote || '')}»</div></div></div></td>
               <td><span class="badge on">${esc(h.generation)}</span></td>
               <td>${esc(h.role)}</td>
-              <td>${esc(h.element)}</td>
-              <td>${h.power}</td>
+              <td>${h.power}%</td>
               <td><div class="row-actions">
                 <button class="btn btn-ghost btn-sm" data-action="hero-edit" data-id="${h.id}">Изменить</button>
                 <button class="btn btn-danger btn-sm" data-action="hero-delete" data-id="${h.id}">Удалить</button>
               </div></td>
-            </tr>`).join('') || '<tr><td colspan="6" class="dim">Героев пока нет</td></tr>'}
+            </tr>`).join('') || '<tr><td colspan="5" class="dim">Героев пока нет</td></tr>'}
           </tbody>
         </table>
       </div>`;
@@ -578,7 +576,7 @@
   function openHeroEditor(hero) {
     const values = hero
       ? { ...hero, skills: (hero.skills || []).map((sk) => `${sk.name}${sk.desc ? ` — ${sk.desc}` : ''}`).join('\n') }
-      : { generation: 'I', rarity: 'Обычный', element: 'Лёд', power: 60, sortOrder: 100 };
+      : { generation: 'I', rarity: 'Обычный', power: 60, sortOrder: 100 };
     openEditor({
       title: hero ? `Герой: ${hero.name}` : 'Новый герой',
       wide: false,
@@ -588,14 +586,13 @@
         { name: 'generation', label: 'Поколение', type: 'select', options: [{ value: 'I', label: 'I' }, { value: 'II', label: 'II' }, { value: 'III', label: 'III' }, { value: 'IV', label: 'IV' }, { value: 'V', label: 'V' }] },
         { name: 'rarity', label: 'Редкость', type: 'select', options: [{ value: 'Обычный', label: 'Обычный' }, { value: 'Редкий', label: 'Редкий' }, { value: 'Эпический', label: 'Эпический' }, { value: 'Легендарный', label: 'Легендарный' }] },
         { name: 'role', label: 'Роль' },
-        { name: 'element', label: 'Стихия', placeholder: 'Лёд' },
-        { name: 'power', label: 'Полезность на ловушке (1–100)', type: 'number' },
+        { name: 'power', label: 'Полезность, % (1–100)', type: 'number' },
         { name: 'sortOrder', label: 'Порядок', type: 'number' },
         { name: 'quote', label: 'Цитата', full: true },
         { name: 'description', label: 'Описание', type: 'textarea', rows: 4, full: true },
         { name: 'useful', label: 'Где полезен', type: 'textarea', rows: 3, full: true, hint: 'Например: ловушки, разведка, поддержка отряда.' },
         { name: 'skills', label: 'Навыки', type: 'textarea', rows: 5, full: true, hint: 'По одному в строке в формате: Название — описание' },
-        { name: 'fragments', label: 'Как получить фрагменты', type: 'textarea', rows: 3, full: true },
+        { name: 'fragments', label: 'Как получить фрагменты', type: 'textarea', rows: 3, full: true, hint: 'Где падают фрагменты, шансы и гарантированные награды.' },
         { name: 'image', label: 'Изображение', type: 'image', target: 'heroes', full: true }
       ],
       onSubmit: async (v) => {
@@ -1124,62 +1121,6 @@
       </div>`;
   }
 
-  /* ================= плейлист ================= */
-  async function renderTracks() {
-    view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
-    const data = await api('/api/admin/tracks');
-    cache.tracks = data.tracks || [];
-    view.innerHTML = `
-      <div class="admin-head">
-        <div>
-          <span class="eyebrow">Музыка станции</span>
-          <h1 class="section-title mt-1" style="font-size:1.6rem">Плейлист топ-100</h1>
-          <p class="section-sub mt-1">Всего ${cache.tracks.length}. Порядок задаётся полем «Порядок». Без ссылки на аудио трек откроется поиском в музыке.</p>
-        </div>
-        <button class="btn btn-emerald" data-action="track-new">+ Добавить трек</button>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>#</th><th>Исполнитель</th><th>Трек</th><th>Аудио</th><th>Статус</th><th>Действия</th></tr></thead>
-          <tbody>${cache.tracks.map((t, i) => `
-            <tr>
-              <td class="dim">${i + 1}</td>
-              <td><b>${esc(t.artist)}</b></td>
-              <td>${esc(t.title)}</td>
-              <td class="dim" style="font-size:11px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${t.audioUrl ? esc(t.audioUrl) : '—'}</td>
-              <td><span class="badge ${t.active ? 'on' : 'off'}">${t.active ? 'в плейлисте' : 'скрыт'}</span></td>
-              <td><div class="row-actions">
-                <button class="btn btn-ghost btn-sm" data-action="track-edit" data-id="${t.id}">Изменить</button>
-                <button class="btn btn-danger btn-sm" data-action="track-delete" data-id="${t.id}">Удалить</button>
-              </div></td>
-            </tr>`).join('') || '<tr><td colspan="6" class="dim">Треков пока нет</td></tr>'}
-          </tbody>
-        </table>
-      </div>`;
-  }
-
-  function openTrackEditor(track) {
-    openEditor({
-      title: track ? `Трек: ${track.artist} — ${track.title}` : 'Новый трек',
-      values: track || { sortOrder: (cache.tracks.at(-1)?.sortOrder || 0) + 10, active: true },
-      fields: [
-        { name: 'artist', label: 'Исполнитель', required: true },
-        { name: 'title', label: 'Название', required: true },
-        { name: 'audioUrl', label: 'Прямая ссылка на аудио', full: true, hint: 'mp3/aac-поток. Пусто — трек откроется поиском по названию.' },
-        { name: 'linkUrl', label: 'Ссылка на трек', full: true },
-        { name: 'sortOrder', label: 'Порядок', type: 'number' },
-        { name: 'active', label: 'Показывать в плейлисте', type: 'select', options: [{ value: '1', label: 'Да' }, { value: '', label: 'Нет' }] }
-      ],
-      onSubmit: async (v) => {
-        const body = { ...v, active: v.active === '1' || v.active === true };
-        if (track) await api(`/api/admin/tracks/${track.id}`, { method: 'PUT', body });
-        else await api('/api/admin/tracks', { method: 'POST', body });
-        BM.toast('Плейлист обновлён');
-        renderTracks();
-      }
-    });
-  }
-
   /* ================= контакты и FAQ ================= */
   async function renderContacts() {
     view.innerHTML = '<div class="skeleton" style="height:320px"></div>';
@@ -1266,7 +1207,6 @@
       if (name === 'team') await renderTeam();
       if (name === 'radio') await renderRadio();
       if (name === 'messages') await renderMessages();
-      if (name === 'tracks') await renderTracks();
       if (name === 'chat') await renderChat();
       if (name === 'contacts') await renderContacts();
       if (name === 'users') await renderUsers();
@@ -1399,7 +1339,6 @@
     const hero = cache.heroes.find((h) => h.id === id);
     const member = cache.team.find((m) => m.id === id);
     const station = cache.radio.find((s) => s.id === id);
-    const track = cache.tracks.find((t) => t.id === id);
     const faq = cache.faq.find((f) => f.id === id);
 
     try {
@@ -1507,13 +1446,6 @@
           if (!confirm('Удалить сообщение из чата?')) return;
           await api(`/api/admin/chat/${id}`, { method: 'DELETE' });
           BM.toast('Сообщение удалено'); renderChat(); break;
-
-        case 'track-new': openTrackEditor(null); break;
-        case 'track-edit': openTrackEditor(track); break;
-        case 'track-delete':
-          if (!confirm(`Удалить трек «${track?.title || ''}»?`)) return;
-          await api(`/api/admin/tracks/${id}`, { method: 'DELETE' });
-          BM.toast('Трек удалён'); renderTracks(); break;
 
         case 'faq-new': openFaqEditor(null); break;
         case 'faq-edit': openFaqEditor(faq); break;

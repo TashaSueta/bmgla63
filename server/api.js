@@ -196,19 +196,6 @@ export const apiRoutes = [
 
   /* ---------- музыка и контакты ---------- */
   {
-    method: 'GET', path: '/api/tracks',
-    handler: () => ({
-      tracks: all('SELECT * FROM tracks WHERE active = 1 ORDER BY sort_order ASC, id ASC').map((row, i) => ({
-        id: row.id,
-        index: i + 1,
-        artist: row.artist,
-        title: row.title,
-        audioUrl: row.audio_url || null,
-        linkUrl: row.link_url || null
-      }))
-    })
-  },
-  {
     method: 'GET', path: '/api/contacts',
     handler: () => readContacts()
   },

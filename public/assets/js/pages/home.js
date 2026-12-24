@@ -1,4 +1,4 @@
-/* Главная страница: hero, радио, плейлист топ-100 и блоки из конструктора сайта */
+/* Главная страница: hero, радио, чат и блоки из конструктора сайта */
 (async function () {
   const state = await BM.ready;
   const site = state?.site || { sections: [], texts: {}, buttons: {} };
@@ -12,7 +12,6 @@
   if (statsEl) {
     statsEl.innerHTML = `
       <div class="hero-stat"><div class="value">${BM.fmtNum(stats.games || 0)}</div><div class="label" data-text="home.stat.games">игр в библиотеке</div></div>
-      <div class="hero-stat"><div class="value">${BM.fmtNum((stats.heroes || 5))}</div><div class="label" data-text="home.stat.heroes">героев в пяти поколениях</div></div>
       <div class="hero-stat"><div class="value">${BM.fmtNum(stats.users || 0)}</div><div class="label" data-text="home.stat.users">выживших на станции</div></div>
       <div class="hero-stat"><div class="value">−41 °C</div><div class="label" data-text="home.stat.temp">за бортом</div></div>`;
   }
@@ -315,7 +314,7 @@
     const station = media.radios[media.ri];
     if (!station) return;
     stationEl.textContent = `${station.name} · ${station.genre}`;
-    if (!media.playing || media.mode !== 'radio') {
+    if (!media.playing) {
       nowEl.textContent = station.description || 'Нажмите ▶, чтобы слушать';
       return;
     }
@@ -330,37 +329,31 @@
 
   const syncRadioUI = () => {
     if (!playBtn) return;
-    const radioPlaying = media.playing && media.mode === 'radio';
-    playBtn.classList.toggle('playing', radioPlaying);
-    eq?.classList.toggle('playing', radioPlaying);
-    playIcon.innerHTML = radioPlaying ? PAUSE_ICON : PLAY_ICON;
-    playBtn.setAttribute('aria-label', radioPlaying ? 'Пауза' : 'Включить радио');
+    playBtn.classList.toggle('playing', media.playing);
+    eq?.classList.toggle('playing', media.playing);
+    playIcon.innerHTML = media.playing ? PAUSE_ICON : PLAY_ICON;
+    playBtn.setAttribute('aria-label', media.playing ? 'Выключить радио' : 'Включить радио');
     if (stationSelect) stationSelect.value = String(media.ri);
-    if (!radioPlaying) {
-      const station = media.radios[media.ri];
-      if (station) stationEl.textContent = `${station.name} · ${station.genre}`;
+    const station = media.radios[media.ri];
+    if (station) stationEl.textContent = `${station.name} · ${station.genre}`;
+    if (!media.playing && station) nowEl.textContent = station.description || 'Нажмите ▶, чтобы слушать';
+    if (media.playing) {
+      if (!metaTimer) metaTimer = setInterval(updateMeta, 30000);
+    } else {
+      clearInterval(metaTimer);
+      metaTimer = null;
     }
   };
 
-  playBtn?.addEventListener('click', async () => {
-    if (media.playing && media.mode === 'radio') {
-      media.pause();
-      clearInterval(metaTimer);
-      updateMeta();
-      return;
-    }
-    if (media.mode !== 'radio') media.setMode('radio');
-    await media.play();
-    updateMeta();
-    clearInterval(metaTimer);
-    metaTimer = setInterval(updateMeta, 30000);
+  /* поток запускается прямо в обработчике клика — браузер не блокирует звук */
+  playBtn?.addEventListener('click', () => {
+    BM.media.init();
+    BM.media.toggle();
   });
 
-  stationSelect?.addEventListener('change', async () => {
-    await media.selectRadio(Number(stationSelect.value));
+  stationSelect?.addEventListener('change', () => {
+    BM.media.select(Number(stationSelect.value));
     updateMeta();
-    clearInterval(metaTimer);
-    if (media.playing) metaTimer = setInterval(updateMeta, 30000);
   });
 
   volume?.addEventListener('input', () => { media.ensure().volume = Number(volume.value) / 100; });
@@ -376,53 +369,6 @@
     }
     media.subscribe(syncRadioUI);
     syncRadioUI();
-  }
-
-  /* ================= ПЛЕЙЛИСТ ТОП-100 ================= */
-  const playlistRoot = document.getElementById('playlistRoot');
-  if (playlistRoot) {
-    await media.init();
-    const today = new Date().toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
-    playlistRoot.innerHTML = `<section class="section-tight playlist-section" id="playlistBlock">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-title-wrap">
-            <span class="eyebrow">Плейлист дня · ${BM.esc(today)}</span>
-            <h2 class="section-title">Топ-100 популярных треков в России</h2>
-            <p class="section-sub">Включайте трек — он заиграет в мини-плеере справа. Список обновляет администрация станции.</p>
-          </div>
-          <button class="btn btn-ghost btn-sm" id="playlistShuffle">Слушать подряд</button>
-        </div>
-        <div class="playlist" id="playlistList"></div>
-      </div>
-    </section>`;
-
-    const list = playlistRoot.querySelector('#playlistList');
-    const drawList = () => {
-      list.innerHTML = media.tracks.map((t, i) => `
-        <button class="track ${media.mode === 'music' && media.ti === i ? 'active' : ''} ${media.playing && media.mode === 'music' && media.ti === i ? 'playing' : ''}" data-i="${i}">
-          <span class="track-num">${t.index || i + 1}</span>
-          <span class="track-name"><b>${BM.esc(t.artist)}</b> — ${BM.esc(t.title)}</span>
-          <span class="track-flag">${t.audioUrl ? '▶' : '↗'}</span>
-        </button>`).join('');
-      if (media.mode === 'music' && media.ti >= 0) {
-        list.querySelector(`[data-i="${media.ti}"]`)?.scrollIntoView({ block: 'nearest' });
-      }
-    };
-    drawList();
-    media.subscribe(drawList);
-
-    list.addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-i]');
-      if (!btn) return;
-      if (media.playing && media.mode === 'music' && media.ti === Number(btn.dataset.i)) media.pause();
-      else media.selectTrack(Number(btn.dataset.i));
-    });
-
-    playlistRoot.querySelector('#playlistShuffle').addEventListener('click', () => {
-      media.setMode('music');
-      media.selectTrack(0);
-    });
   }
 
   /* ================= ЧАТ ================= */

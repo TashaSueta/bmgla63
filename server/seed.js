@@ -148,13 +148,25 @@ function insertNews() {
   }
 }
 
+function insertGuides() {
+  for (const g of data.guides) {
+    run(
+      `INSERT INTO guides (slug, title, kind, excerpt, body, cover, difficulty, starts_at, ends_at, reward, published, published_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      g.slug, g.title, g.kind === 'event' ? 'event' : 'guide', g.excerpt || '', g.body || '',
+      g.cover || null, g.difficulty || 'Средне',
+      g.starts_at || null, g.ends_at || null, g.reward || null, g.published_at
+    );
+  }
+}
+
 function insertHeroes() {
   data.heroes.forEach((h, i) => {
     run(
-      `INSERT INTO heroes (name, generation, role, element, description, quote, image, power,
+      `INSERT INTO heroes (name, generation, role, description, quote, image, power,
         skills, useful, fragments, rarity, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      h.name, h.generation, h.role, h.element, h.description, h.quote || null,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      h.name, h.generation, h.role, h.description, h.quote || null,
       h.image || null, h.power || 50,
       JSON.stringify(h.skills || []), h.useful || '', h.fragments || '', h.rarity || 'Обычный',
       (i + 1) * 10
@@ -171,41 +183,23 @@ function insertRadio() {
   });
 }
 
-const trackLink = (artist, title) =>
-  `https://music.yandex.ru/search?text=${encodeURIComponent(`${artist} ${title}`)}`;
-
-function insertTracks() {
-  if (!get('SELECT COUNT(*) AS c FROM tracks').c) {
-    data.tracks.forEach((track, i) => {
-      run(
-        'INSERT INTO tracks (artist, title, audio_url, link_url, sort_order, active) VALUES (?, ?, NULL, ?, ?, 1)',
-        track.artist, track.title, trackLink(track.artist, track.title), (i + 1) * 10
-      );
-    });
-    return;
-  }
-  /* поисковая ссылка для треков, у которых ещё нет ни аудио, ни ссылки */
-  for (const row of all("SELECT id, artist, title FROM tracks WHERE link_url IS NULL OR link_url = ''")) {
-    run('UPDATE tracks SET link_url = ? WHERE id = ?', trackLink(row.artist, row.title), row.id);
-  }
-}
 
 /**
  * Обновление контента до актуальной версии: новости разработчиков,
  * герои по пяти поколениям, рабочие радиостанции, топ-100 треков, FAQ и контакты.
  */
 const CONTENT_FLAG = 'content_version';
-const CONTENT_VERSION = '2';
+const CONTENT_VERSION = '3';
 
 export function seedContent() {
   seedContacts();
-  insertTracks();
 
   const version = get('SELECT value FROM settings WHERE key = ?', CONTENT_FLAG)?.value;
   if (version === CONTENT_VERSION) return false;
 
-  db.exec('DELETE FROM news; DELETE FROM heroes; DELETE FROM radio;');
+  db.exec('DELETE FROM guide_favorites; DELETE FROM guides; DELETE FROM news; DELETE FROM heroes; DELETE FROM radio;');
   insertNews();
+  insertGuides();
   insertHeroes();
   insertRadio();
 

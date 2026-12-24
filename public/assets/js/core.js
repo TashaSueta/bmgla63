@@ -567,15 +567,13 @@
     form.addEventListener('submit', close);
   };
 
-  /* ---------- медиаплеер: музыка и радио ---------- */
-  const LS_KEY = 'bm-player';
+  /* ---------- радио: общий поток и мини-плеер ---------- */
+  const LS_KEY = 'bm-radio';
+  const LS_POS = 'bm-radio-pos';
 
   BM.media = {
     audio: null,
-    tracks: [],
     radios: [],
-    mode: 'music',
-    ti: 0,
     ri: 0,
     playing: false,
     ready: false,
@@ -585,13 +583,11 @@
     load() {
       try {
         const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
-        if (saved.mode === 'radio' || saved.mode === 'music') this.mode = saved.mode;
-        this.ti = Number(saved.ti) || 0;
         this.ri = Number(saved.ri) || 0;
       } catch {}
     },
     save() {
-      try { localStorage.setItem(LS_KEY, JSON.stringify({ mode: this.mode, ti: this.ti, ri: this.ri })); } catch {}
+      try { localStorage.setItem(LS_KEY, JSON.stringify({ ri: this.ri })); } catch {}
     },
 
     ensure() {
@@ -599,13 +595,12 @@
         this.audio = new Audio();
         this.audio.preload = 'none';
         this.audio.volume = 0.8;
-        this.audio.addEventListener('ended', () => this.next());
         this.audio.addEventListener('playing', () => { this.playing = true; this.emit(); });
         this.audio.addEventListener('pause', () => { this.playing = false; this.emit(); });
         this.audio.addEventListener('error', () => {
           if (!this.audio.dataset.src) return;
           this.playing = false;
-          BM.toast('Поток недоступен. Попробуйте другой трек или станцию.', 'err');
+          BM.toast('Поток недоступен — выберите другую станцию', 'err');
           this.emit();
         });
       }
@@ -616,134 +611,103 @@
     emit() { const state = this.state(); for (const fn of [...this.subs]) { try { fn(state); } catch {} } },
 
     state() {
-      const track = this.tracks[this.ti] || null;
-      const radio = this.radios[this.ri] || null;
       return {
-        mode: this.mode,
         playing: this.playing,
-        track,
-        radio,
-        tracks: this.tracks,
+        radio: this.radios[this.ri] || null,
         radios: this.radios,
-        loading: this.loading,
-        missingAudio: this.mode === 'music' && !!track && !track.audioUrl
+        loading: this.loading
       };
     },
 
     async init() {
       if (this.ready || this.loading) return;
       this.loading = true;
-      this.emit();
       this.load();
-      const [tracks, radio] = await Promise.all([
-        BM.api('/api/tracks').catch(() => ({ tracks: [] })),
-        BM.api('/api/radio').catch(() => ({ stations: [] }))
-      ]);
-      this.tracks = tracks.tracks || [];
-      this.radios = radio.stations || [];
+      this.emit();
+      const data = await BM.api('/api/radio').catch(() => ({ stations: [] }));
+      this.radios = data.stations || [];
       this.ready = true;
       this.loading = false;
-      if (this.ti >= this.tracks.length) this.ti = 0;
       if (this.ri >= this.radios.length) this.ri = 0;
       this.emit();
+      return this.radios;
     },
 
-    async play() {
-      await this.init();
+    /* ВАЖНО: поток запускается синхронно внутри клика — иначе браузер блокирует звук */
+    play() {
+      const station = this.radios[this.ri];
+      if (!station) return;
       const audio = this.ensure();
-      if (this.mode === 'radio') {
-        const station = this.radios[this.ri];
-        if (!station) return;
-        if (audio.dataset.src !== station.url) {
-          audio.src = station.url;
-          audio.dataset.src = station.url;
-        }
-      } else {
-        const track = this.tracks[this.ti];
-        if (!track) return;
-        if (!track.audioUrl) {
-          BM.toast('У трека не задан аудиопоток — открываем поиск трека', 'err');
-          if (track.linkUrl) window.open(track.linkUrl, '_blank', 'noopener');
-          this.playing = false;
-          this.emit();
-          return;
-        }
-        if (audio.dataset.src !== track.audioUrl) {
-          audio.src = track.audioUrl;
-          audio.dataset.src = track.audioUrl;
-        }
+      if (audio.dataset.src !== station.url) {
+        audio.src = station.url;
+        audio.dataset.src = station.url;
       }
+      this.playing = true;
+      this.emit();
       try {
-        await audio.play();
-        this.playing = true;
+        const started = audio.play();
+        if (started && typeof started.catch === 'function') {
+          started.catch((err) => {
+            this.playing = false;
+            this.emit();
+            const blocked = err && (err.name === 'NotAllowedError' || err.name === 'AbortError');
+            BM.toast(blocked ? 'Нажмите ▶ ещё раз — браузер ждёт касания кнопки' : 'Поток недоступен — попробуйте другую станцию', 'err');
+          });
+        }
       } catch {
         this.playing = false;
-        BM.toast('Браузер не дал включить звук — нажмите ещё раз', 'err');
+        this.emit();
       }
-      this.emit();
     },
 
     pause() {
-      this.ensure().pause();
+      if (this.audio) this.audio.pause();
       this.playing = false;
       this.emit();
     },
 
-    toggle() { return this.playing ? this.pause() : this.play(); },
+    toggle() {
+      if (this.playing) this.pause();
+      else this.play();
+    },
+
+    select(index) {
+      const next = Number(index) || 0;
+      if (next === this.ri) return;
+      this.ri = next;
+      this.save();
+      if (this.playing) this.play();
+      else this.emit();
+    },
 
     shift(delta) {
-      if (this.mode === 'radio') {
-        if (!this.radios.length) return;
-        this.ri = (this.ri + delta + this.radios.length) % this.radios.length;
-      } else {
-        if (!this.tracks.length) return;
-        this.ti = (this.ti + delta + this.tracks.length) % this.tracks.length;
-      }
+      if (!this.radios.length) return;
+      this.ri = (this.ri + delta + this.radios.length) % this.radios.length;
       this.save();
-      if (this.playing) return this.play();
-      this.emit();
+      if (this.playing) this.play();
+      else this.emit();
     },
 
     next() { return this.shift(1); },
-    prev() { return this.shift(-1); },
-
-    setMode(mode) {
-      if (mode !== 'music' && mode !== 'radio') return;
-      if (this.mode === mode) return;
-      this.pause();
-      this.mode = mode;
-      this.save();
-      this.emit();
-    },
-
-    selectTrack(index) {
-      this.mode = 'music';
-      this.ti = Number(index) || 0;
-      this.save();
-      this.playing = false;
-      this.emit();
-      return this.play();
-    },
-
-    selectRadio(index) {
-      this.mode = 'radio';
-      this.ri = Number(index) || 0;
-      this.save();
-      this.playing = false;
-      this.emit();
-      return this.play();
-    }
+    prev() { return this.shift(-1); }
   };
 
   const ICONS = {
     play: '<path d="M8 5v14l11-7z"/>',
     pause: '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>',
     prev: '<path d="M18 5v14l-9-7 9-7zM6 5h2v14H6z"/>',
-    next: '<path d="M6 5v14l9-7-9-7zM16 5h2v14h-2z"/>',
-    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.6"/><circle cx="16.5" cy="16" r="2.6"/>'
+    next: '<path d="M6 5v14l9-7-9-7zM16 5h2v14h-2z"/>'
   };
 
-  /* ---------- мини-плеер сбоку ---------- */
+  /* значок плеера: нота + радиоволны */
+  const DOCK_ICON = `
+    <circle cx="6.2" cy="17.4" r="2.5" fill="currentColor" stroke="none"/>
+    <circle cx="12.6" cy="15.6" r="2.5" fill="currentColor" stroke="none"/>
+    <path d="M8.7 17.4V7.4l6.4-1.4v9.6"/>
+    <path d="M17.6 8.4a4.4 4.4 0 010 6"/>
+    <path d="M20.6 5.8a7.6 7.6 0 010 11.2"/>`;
+
+  /* ---------- мини-плеер (hotbar), перетаскивается мышью и пальцем ---------- */
   BM.mountDock = function () {
     if (document.getElementById('bmDock')) return;
     if (location.pathname.startsWith('/play')) return;
@@ -752,35 +716,32 @@
     dock.className = 'dock';
     dock.id = 'bmDock';
     dock.innerHTML = `
-      <button class="dock-toggle" id="dockToggle" aria-expanded="false" aria-label="Музыка и радио">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">${ICONS.music}</svg>
+      <button class="dock-toggle" id="dockToggle" aria-expanded="false" aria-label="Радио: включить и перетащить">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">${DOCK_ICON}</svg>
         <span class="dock-eq" aria-hidden="true"><i></i><i></i><i></i></span>
       </button>
       <div class="dock-panel" id="dockPanel">
-        <div class="dock-tabs">
-          <button data-mode="music" class="active">Музыка</button>
-          <button data-mode="radio">Радио</button>
+        <div class="dock-head">
+          <span class="live-dot"></span> Радио онлайн
         </div>
         <div class="dock-now">
           <div class="dock-title" id="dockTitle">Загрузка…</div>
-          <div class="dock-sub" id="dockSub">Топ-100 треков</div>
+          <div class="dock-sub" id="dockSub">Станции станции</div>
         </div>
         <div class="dock-controls">
-          <button class="dock-btn" data-act="prev" aria-label="Предыдущий"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">${ICONS.prev}</svg></button>
-          <button class="dock-btn dock-play" data-act="play" id="dockPlay" aria-label="Играть"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">${ICONS.play}</svg></button>
-          <button class="dock-btn" data-act="next" aria-label="Следующий"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">${ICONS.next}</svg></button>
+          <button class="dock-btn" data-act="prev" aria-label="Предыдущая станция"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">${ICONS.prev}</svg></button>
+          <button class="dock-btn dock-play" data-act="play" id="dockPlay" aria-label="Включить радио"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">${ICONS.play}</svg></button>
+          <button class="dock-btn" data-act="next" aria-label="Следующая станция"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">${ICONS.next}</svg></button>
         </div>
-        <select class="dock-select" id="dockSelect" aria-label="Выбор трека или станции"></select>
-        <div class="dock-note" id="dockNote"></div>
+        <select class="dock-select" id="dockSelect" aria-label="Выбор радиостанции"></select>
+        <div class="dock-note" id="dockNote">Потяните за круглую кнопку, чтобы передвинуть плеер.</div>
       </div>`;
     document.body.appendChild(dock);
 
     const toggle = dock.querySelector('#dockToggle');
-    const panel = dock.querySelector('#dockPanel');
     const title = dock.querySelector('#dockTitle');
     const sub = dock.querySelector('#dockSub');
     const select = dock.querySelector('#dockSelect');
-    const note = dock.querySelector('#dockNote');
     const playBtn = dock.querySelector('#dockPlay');
 
     const setOpen = (open) => {
@@ -789,48 +750,90 @@
       if (open) BM.media.init();
     };
     toggle.addEventListener('click', () => setOpen(!dock.classList.contains('open')));
-
-    dock.querySelectorAll('[data-mode]').forEach((btn) => {
-      btn.addEventListener('click', () => { BM.media.setMode(btn.dataset.mode); });
-    });
     dock.querySelectorAll('[data-act]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const act = btn.dataset.act;
-        if (act === 'play') BM.media.toggle();
+        if (act === 'play') { BM.media.init(); BM.media.toggle(); }
         if (act === 'next') BM.media.next();
         if (act === 'prev') BM.media.prev();
       });
     });
-    select.addEventListener('change', () => {
-      if (BM.media.mode === 'radio') BM.media.selectRadio(Number(select.value));
-      else BM.media.selectTrack(Number(select.value));
-    });
+    select.addEventListener('change', () => BM.media.select(Number(select.value)));
 
     const render = (state) => {
-      dock.classList.toggle('playing', state.playing);
-      dock.querySelectorAll('[data-mode]').forEach((btn) => btn.classList.toggle('active', btn.dataset.mode === state.mode));
+      dock.classList.toggle('playing', !!state.playing);
       playBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">${state.playing ? ICONS.pause : ICONS.play}</svg>`;
-
-      if (state.mode === 'radio') {
-        const station = state.radio;
-        title.textContent = station ? station.name : (state.loading ? 'Загрузка…' : 'Нет станций');
-        sub.textContent = station ? station.genre : 'Радио онлайн';
-        select.innerHTML = state.radios.map((s, i) => `<option value="${i}" ${i === BM.media.ri ? 'selected' : ''}>${BM.esc(s.name)}</option>`).join('');
-        note.textContent = '';
-      } else {
-        const track = state.track;
-        title.textContent = track ? `${track.artist} — ${track.title}` : (state.loading ? 'Загрузка…' : 'Плейлист пуст');
-        sub.textContent = track ? `Топ-100 · №${track.index}` : 'Топ-100 треков';
-        select.innerHTML = state.tracks.map((t, i) => `<option value="${i}" ${i === BM.media.ti ? 'selected' : ''}>${BM.esc(t.artist)} — ${BM.esc(t.title)}</option>`).join('');
-        note.innerHTML = state.missingAudio
-          ? (track && track.linkUrl ? `<a href="${BM.esc(track.linkUrl)}" target="_blank" rel="noopener">Открыть трек ↗</a>` : 'Аудиопоток не задан')
-          : '';
+      playBtn.setAttribute('aria-label', state.playing ? 'Выключить радио' : 'Включить радио');
+      const station = state.radio;
+      title.textContent = station ? station.name : (state.loading ? 'Загрузка…' : 'Нет станций');
+      sub.textContent = station ? `${station.genre} · ${state.playing ? 'в эфире' : 'на паузе'}` : 'Радио онлайн';
+      if (select.options.length !== state.radios.length) {
+        select.innerHTML = state.radios.map((s, i) => `<option value="${i}">${BM.esc(s.name)}</option>`).join('');
       }
+      select.value = String(BM.media.ri);
+      dock.querySelector('#dockNote').textContent = state.playing ? 'Поток идёт. Потяните кнопку, чтобы передвинуть плеер.' : 'Потяните за круглую кнопку, чтобы передвинуть плеер.';
     };
-
     BM.media.subscribe(render);
     render(BM.media.state());
     BM.media.init();
+
+    /* ---- перетаскивание ---- */
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+    const placeDock = (x, y) => {
+      const width = dock.offsetWidth || 52;
+      const height = dock.offsetHeight || 52;
+      const left = clamp(x, 8, Math.max(8, window.innerWidth - width - 8));
+      const top = clamp(y, 8, Math.max(8, window.innerHeight - height - 8));
+      dock.style.left = `${left}px`;
+      dock.style.top = `${top}px`;
+      dock.style.transform = 'none';
+      dock.classList.add('dragged');
+      return { x: left, y: top };
+    };
+
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(LS_POS) || 'null'); } catch {}
+    if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) placeDock(saved.x, saved.y);
+
+    let drag = null;
+    let moved = false;
+    toggle.addEventListener('pointerdown', (e) => {
+      if (e.button !== undefined && e.button > 0) return;
+      const rect = dock.getBoundingClientRect();
+      drag = { startX: e.clientX, startY: e.clientY, x: rect.left, y: rect.top };
+      moved = false;
+      try { toggle.setPointerCapture(e.pointerId); } catch {}
+    });
+    toggle.addEventListener('pointermove', (e) => {
+      if (!drag) return;
+      const dx = e.clientX - drag.startX;
+      const dy = e.clientY - drag.startY;
+      if (!moved && Math.abs(dx) + Math.abs(dy) < 5) return;
+      moved = true;
+      e.preventDefault();
+      placeDock(drag.x + dx, drag.y + dy);
+    });
+    const endDrag = () => {
+      if (!drag) return;
+      drag = null;
+      if (!moved) return;
+      try {
+        localStorage.setItem(LS_POS, JSON.stringify({
+          x: parseFloat(dock.style.left) || 0,
+          y: parseFloat(dock.style.top) || 0
+        }));
+      } catch {}
+    };
+    toggle.addEventListener('pointerup', endDrag);
+    toggle.addEventListener('pointercancel', endDrag);
+    toggle.addEventListener('click', (e) => {
+      if (moved) { moved = false; e.preventDefault(); e.stopPropagation(); }
+    }, true);
+
+    window.addEventListener('resize', () => {
+      if (!dock.classList.contains('dragged')) return;
+      placeDock(parseFloat(dock.style.left) || 0, parseFloat(dock.style.top) || 0);
+    });
   };
 
   BM.param = (name) => new URLSearchParams(location.search).get(name);
