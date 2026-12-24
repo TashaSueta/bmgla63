@@ -8,6 +8,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "seed": "node server/seed.js --force",
+    "passwd": "node scripts/reset-password.mjs",
     "export:pages": "node scripts/export-pages.mjs"
   },
   "engines": {

@@ -3,7 +3,8 @@
  * Запускается автоматически при старте сервера (если база пустая)
  * или вручную: npm run seed
  */
-import { db, get, run, all, nowIso } from './db.js';
+import crypto from 'node:crypto';
+import { db, get, run, nowIso } from './db.js';
 import { hashPassword } from './auth.js';
 import * as data from './seed-data.js';
 import { searchBlob } from './search.js';
@@ -12,10 +13,20 @@ import { seedContacts } from './contacts.js';
 import { seedOnce, resetSeedLog } from './seed-log.js';
 
 export const ADMIN_LOGIN = process.env.ADMIN_LOGIN || 'admin';
-export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mgla-admin-2025';
 
-const DEMO_LOGIN = 'gamer';
-const DEMO_PASSWORD = 'gamer12345';
+/* Пароля по умолчанию больше нет: он попадал в git и в каждый лог старта.
+   Если ADMIN_PASSWORD не задан, при первом наполнении базы генерируется случайный
+   пароль — он печатается в консоль один раз, дальше его можно сменить в кабинете. */
+function generatePassword(length = 16) {
+  const alphabet = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i += 1) out += alphabet[bytes[i] % alphabet.length];
+  return out;
+}
+
+export const ADMIN_PASSWORD_FROM_ENV = Boolean(process.env.ADMIN_PASSWORD);
+export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || generatePassword();
 
 function ensureUser({ username, email, password, role, displayName, bio }) {
   const existing = get('SELECT id FROM users WHERE username = ?', username);
@@ -55,14 +66,8 @@ export function seed({ force = false } = {}) {
     displayName: 'Северный',
     bio: 'Основатель платформы «Белая мгла».'
   });
-  ensureUser({
-    username: DEMO_LOGIN,
-    email: 'gamer@belaya-mgla.ru',
-    password: DEMO_PASSWORD,
-    role: 'user',
-    displayName: 'Геймер 41',
-    bio: 'Играю по вечерам, когда метель стихает.'
-  });
+  /* Демо-аккаунта с общеизвестным паролем больше нет: владелец создаёт
+     обычных пользователей через регистрацию или админ-панель. */
 
   /* --- игры --- */
   const insertGame = db.prepare(`
@@ -101,18 +106,6 @@ export function seed({ force = false } = {}) {
 
   /* --- радио --- */
   insertRadioOnce();
-
-  /* --- немного истории для демо-пользователя --- */
-  const demo = get('SELECT id FROM users WHERE username = ?', DEMO_LOGIN);
-  if (demo) {
-    const picks = all('SELECT id FROM games ORDER BY plays DESC LIMIT 4');
-    picks.forEach((p, i) => {
-      run('INSERT OR IGNORE INTO favorites (user_id, game_id, added_at) VALUES (?, ?, ?)',
-        demo.id, p.id, new Date(Date.now() - i * 36e5).toISOString());
-      run('INSERT OR IGNORE INTO history (user_id, game_id, plays, played_at) VALUES (?, ?, 1, ?)',
-        demo.id, p.id, new Date(Date.now() - i * 6 * 36e5).toISOString());
-    });
-  }
 
   return true;
 }
@@ -196,7 +189,11 @@ if (process.argv[1] && process.argv[1].endsWith('seed.js')) {
   const done = seed({ force });
   seedSite();
   seedContent();
-  console.log(done
-    ? `База наполнена. Администратор: ${ADMIN_LOGIN} / ${ADMIN_PASSWORD}`
-    : 'База уже содержит данные. Для перезаписи: npm run seed');
+  if (!done) {
+    console.log('База уже содержит данные. Для перезаписи: npm run seed');
+  } else {
+    console.log(`База наполнена. Логин администратора: ${ADMIN_LOGIN}`);
+    if (ADMIN_PASSWORD_FROM_ENV) console.log('Пароль взят из ADMIN_PASSWORD.');
+    else console.log(`Сгенерированный пароль: ${ADMIN_PASSWORD}\nСохраните его и смените в «Личный кабинет → Безопасность».`);
+  }
 }
