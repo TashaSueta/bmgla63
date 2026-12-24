@@ -7,10 +7,15 @@
   var BASE = '__BASE__';
   var API = BASE + 'api/';
   var REPO = '__REPO__';
-  var nativeFetch = window.fetch.bind(window);
+  var nativeFetch = typeof window.fetch === 'function' ? window.fetch.bind(window) : null;
   var cache = new Map();
 
   window.__BM_BASE__ = BASE;
+
+  /* Признак статической сборки: по нему страницы прячут то, что требует сервера
+     (вход, кабинет, избранное, оценки, чат, форму обратной связи). */
+  window.__BM_STATIC__ = true;
+  if (document.documentElement) document.documentElement.dataset.mode = 'static';
 
   var READ_ONLY = 'Это статическая версия на GitHub Pages: данные только для чтения. Вход, чат, избранное и админка работают на сервере.';
 
@@ -27,13 +32,35 @@
     };
   }
 
-  function load(name) {
-    if (!cache.has(name)) {
-      cache.set(name, nativeFetch(API + name).then(function (res) {
+  /* запасной путь для окружений без fetch (старые браузеры, тестовые движки) */
+  function getJson(url) {
+    return new Promise(function (resolve, reject) {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', url, true);
+      xhr.onload = function () {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try { resolve(JSON.parse(xhr.responseText)); } catch (err) { reject(err); }
+        } else {
+          reject(new Error('HTTP ' + xhr.status));
+        }
+      };
+      xhr.onerror = function () { reject(new Error('Сеть недоступна')); };
+      xhr.send();
+    });
+  }
+
+  function fetchJson(name) {
+    if (nativeFetch) {
+      return nativeFetch(API + name).then(function (res) {
         if (!res.ok) throw new Error('Нет данных: ' + name);
         return res.json();
-      }));
+      });
     }
+    return getJson(API + name);
+  }
+
+  function load(name) {
+    if (!cache.has(name)) cache.set(name, fetchJson(name));
     return cache.get(name);
   }
 
@@ -95,14 +122,19 @@
     return { items: items.slice(0, 8) };
   }
 
+  var passthrough = function (input, init) {
+    if (nativeFetch) return nativeFetch(input, init);
+    return Promise.reject(new Error('fetch недоступен'));
+  };
+
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : (input && input.url) || '';
     var method = String((init && init.method) || (input && input.method) || 'GET').toUpperCase();
     var parsed;
-    try { parsed = new URL(url, location.href); } catch (err) { return nativeFetch(input, init); }
+    try { parsed = new URL(url, location.href); } catch (err) { return passthrough(input, init); }
 
     var at = parsed.pathname.indexOf(API);
-    if (at === -1) return nativeFetch(input, init);
+    if (at === -1) return passthrough(input, init);
 
     var raw = parsed.pathname.slice(at + API.length).replace(/\/+$/, '');
     var params = parsed.searchParams;

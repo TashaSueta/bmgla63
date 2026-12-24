@@ -191,8 +191,11 @@
               <p>${BM.esc(t('home.promo.text', 'Зарегистрируйся на данном сайте, чтобы добавлять в избранное гайды (информацию по ивентам и др.) и игры — они сохранятся в личном кабинете.'))}</p>
             </div>
             <div class="promo-actions">
-              <a class="btn btn-primary" href="/register">${BM.esc(t('home.promo.cta', 'Создать аккаунт'))}</a>
-              <a class="btn btn-ghost" href="/login">${BM.esc(t('home.promo.cta2', 'Войти'))}</a>
+              ${BM.static
+                ? `<a class="btn btn-primary" href="/library">Открыть библиотеку</a>
+                   <a class="btn btn-ghost" href="/guides">Гайды и ивенты</a>`
+                : `<a class="btn btn-primary" href="/register">${BM.esc(t('home.promo.cta', 'Создать аккаунт'))}</a>
+                   <a class="btn btn-ghost" href="/login">${BM.esc(t('home.promo.cta2', 'Войти'))}</a>`}
             </div>
           </div>
         </div>
@@ -210,13 +213,18 @@
                      <textarea id="chatText" maxlength="600" rows="2" placeholder="${BM.esc(BM.text('home.chat.placeholder') || 'Написать в чат станции…')}"></textarea>
                      <button class="btn btn-primary" type="submit">${BM.esc(BM.text('home.chat.send') || 'Отправить')}</button>
                    </form>`
-                : `<div class="chat-guest">
-                     <p>${BM.esc(BM.text('home.chat.guest') || 'Писать в чат могут только зарегистрированные выжившие.')}</p>
-                     <div class="flex gap-2 wrap">
-                       <a class="btn btn-primary btn-sm" href="/login">Войти</a>
-                       <a class="btn btn-ghost btn-sm" href="/register">Создать аккаунт</a>
-                     </div>
-                   </div>`}
+                : (BM.static
+                    ? `<div class="chat-guest">
+                         <p>${BM.esc(BM.text('home.chat.guest') || 'Писать в чат могут только зарегистрированные выжившие.')}</p>
+                         ${BM.staticNoteHtml('Отправка сообщений доступна в полной версии на сервере — здесь чат только для чтения.')}
+                       </div>`
+                    : `<div class="chat-guest">
+                         <p>${BM.esc(BM.text('home.chat.guest') || 'Писать в чат могут только зарегистрированные выжившие.')}</p>
+                         <div class="flex gap-2 wrap">
+                           <a class="btn btn-primary btn-sm" href="/login">Войти</a>
+                           <a class="btn btn-ghost btn-sm" href="/register">Создать аккаунт</a>
+                         </div>
+                       </div>`)}
             </div>
           </div>
         </div>

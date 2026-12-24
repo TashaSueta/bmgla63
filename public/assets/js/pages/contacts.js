@@ -2,6 +2,17 @@
 (async function () {
   const state = await BM.ready;
   const form = document.getElementById('contactForm');
+
+  /* На GitHub Pages отправлять некуда — прячем форму и показываем пояснение. */
+  if (BM.static) {
+    if (form) {
+      form.insertAdjacentHTML('beforebegin', BM.staticNoteHtml(
+        'Форма обратной связи работает в полной версии на сервере. Здесь можно прочитать правила и ответы администрации.'
+      ));
+      form.remove();
+    }
+    return;
+  }
   const errBox = document.getElementById('contactError');
   const okBox = document.getElementById('contactOk');
   const submit = document.getElementById('contactSubmit');

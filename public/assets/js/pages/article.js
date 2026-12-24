@@ -36,7 +36,7 @@
       </div>
       <h1 style="font-size:clamp(1.7rem,4vw,2.8rem);max-width:820px">${BM.esc(item.title)}</h1>
       <div class="flex gap-2 center wrap dim mt-2" style="font-size:12.5px">${dateLine}</div>
-      ${kind === 'guides' ? `<div class="article-actions">
+      ${kind === 'guides' && !BM.static ? `<div class="article-actions">
         <button class="btn btn-ghost btn-sm article-fav ${item.favorited ? 'on' : ''}" data-guide="${BM.esc(slug)}"
           aria-pressed="${item.favorited ? 'true' : 'false'}">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="${item.favorited ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"><path d="M12 20s-7-4.35-7-9a4 4 0 017-2.65A4 4 0 0119 11c0 4.65-7 9-7 9z"/></svg>
@@ -45,6 +45,10 @@
       </div>` : ''}
       ${item.cover ? `<div class="mt-3" style="border-radius:20px;overflow:hidden;border:1px solid var(--line)"><img src="${BM.esc(item.cover)}" alt="" style="width:100%;max-height:420px;object-fit:cover"></div>` : ''}
     `;
+
+    if (kind === 'guides' && BM.static) {
+      head.insertAdjacentHTML('beforeend', `<div class="mt-3">${BM.staticNoteHtml('Добавление гайдов в избранное доступно в полной версии на сервере.')}</div>`);
+    }
 
     const favBtn = head.querySelector('.article-fav');
     if (favBtn) {

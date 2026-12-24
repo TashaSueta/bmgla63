@@ -46,6 +46,19 @@
 
   BM.initials = (name) => String(name || '?').trim().slice(0, 2).toUpperCase();
 
+  /* ---------- статическая версия (GitHub Pages) ---------- */
+
+  /* Флаг ставит assets/js/static-mode.js, который подключается только в docs/. */
+  BM.static = Boolean(window.__BM_STATIC__);
+
+  BM.staticNoteHtml = (text, cls = '') =>
+    `<div class="static-note ${cls}">
+       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg>
+       <span>${BM.esc(text)}</span>
+     </div>`;
+
+  BM.STATIC_NOTE = 'Статический снимок сайта: вход, кабинет, избранное и оценки работают только в полной версии на сервере.';
+
   BM.avatarHTML = (user, cls = '') => {
     if (!user) return '';
     if (user.avatar) return `<span class="avatar ${cls}"><img src="${BM.esc(user.avatar)}" alt="${BM.esc(user.displayName || user.username)}"></span>`;
@@ -210,7 +223,9 @@
            <span class="user-chip-name">${BM.esc(user.displayName || user.username)}</span>
            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
          </button>`
-      : `<a class="btn btn-ghost btn-sm" href="/bmgla63/login">Войти</a>`;
+      : (BM.static
+          ? `<span class="static-chip" title="${BM.esc(BM.STATIC_NOTE)}">демо-снимок</span>`
+          : `<a class="btn btn-ghost btn-sm" href="/bmgla63/login">Войти</a>`);
 
     slot.innerHTML = `
       <header class="site-header">
@@ -245,7 +260,9 @@
           ? `<a href="/bmgla63/account">Личный кабинет<span class="dim">→</span></a>
              ${user.isStaff ? `<a href="/bmgla63/admin">${user.isAdmin ? 'Админ' : 'Модерация'}-панель<span class="dim">→</span></a>` : ''}
              <button class="btn btn-ghost mt-2" id="logoutMobile" style="width:100%">Выйти</button>`
-          : `<div class="flex gap-1 mt-2"><a class="btn btn-primary" style="flex:1" href="/bmgla63/register">Регистрация</a><a class="btn btn-ghost" style="flex:1" href="/bmgla63/login">Войти</a></div>`}
+          : (BM.static
+              ? `<div class="mt-2">${BM.staticNoteHtml('Вход и регистрация доступны в полной версии на сервере.')}</div>`
+              : `<div class="flex gap-1 mt-2"><a class="btn btn-primary" style="flex:1" href="/bmgla63/register">Регистрация</a><a class="btn btn-ghost" style="flex:1" href="/bmgla63/login">Войти</a></div>`)}
       </div>
 
       ${user ? `
@@ -358,7 +375,7 @@
           </div>
           <div class="footer-bottom">
             <span>© ${year} <span data-text="footer.copy">${BM.esc(BM.text('footer.copy', '«Белая мгла: Выживание» — игровая платформа и помощь по станции. Все игры запускаются в браузере.'))}</span></span>
-            <span class="flex gap-2"><a href="/bmgla63/administration">Правила</a><a href="/bmgla63/contacts">Поддержка</a><a href="/bmgla63/login">Вход</a></span>
+            <span class="flex gap-2"><a href="/bmgla63/administration">Правила</a><a href="/bmgla63/contacts">Поддержка</a>${BM.static ? '' : '<a href="/bmgla63/login">Вход</a>'}</span>
           </div>
         </div>
       </footer>`;

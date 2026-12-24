@@ -60,24 +60,32 @@
 
     /* действия */
     const playUrl = game.gameUrl && game.gameUrl.startsWith('http') ? game.gameUrl : game.playUrl;
+    const favButton = BM.static ? '' : `
+        <button class="btn btn-ghost btn-lg" id="favBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-9.3A4.1 4.1 0 0112 8a4.1 4.1 0 017 2.7C19 15.6 12 20 12 20z"/></svg>
+          <span id="favLabel">${game.favorited ? 'В избранном' : 'В избранное'}</span>
+        </button>`;
     document.getElementById('actionRow').innerHTML = `
       <div class="game-actions">
         <button class="btn btn-emerald btn-lg" id="playBtn">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
           ИГРАТЬ
         </button>
-        <button class="btn btn-ghost btn-lg" id="favBtn">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-9.3A4.1 4.1 0 0112 8a4.1 4.1 0 017 2.7C19 15.6 12 20 12 20z"/></svg>
-          <span id="favLabel">${game.favorited ? 'В избранном' : 'В избранное'}</span>
-        </button>
-        ${game.favorited ? '' : ''}
+        ${favButton}
       </div>`;
+
+    if (BM.static) {
+      document.getElementById('actionRow').insertAdjacentHTML('beforeend', BM.staticNoteHtml(
+        'Оценки и избранное сохраняются только в полной версии на сервере.'
+      ));
+    }
 
     document.getElementById('playBtn').addEventListener('click', () => {
       location.href = `/play/${encodeURIComponent(game.slug)}`;
     });
 
-    document.getElementById('favBtn').addEventListener('click', async () => {
+    const favBtn = document.getElementById('favBtn');
+    if (favBtn) favBtn.addEventListener('click', async () => {
       if (!state.user) { location.href = `/login?next=${encodeURIComponent(location.pathname)}`; return; }
       try {
         const data = await BM.api(`/api/games/${game.slug}/favorite`, { method: 'POST' });
@@ -100,13 +108,19 @@
 
     /* оценки */
     renderStars(game.myRating || 0);
-    document.getElementById('ratingHint').textContent = state.user
-      ? (game.myRating ? `Ваша оценка: ${game.myRating} из 5` : 'Поставьте оценку — это поможет другим')
-      : 'Войдите, чтобы оценить игру';
-    document.getElementById('ratingStars').addEventListener('click', (e) => {
-      const btn = e.target.closest('[data-value]');
-      if (btn) rate(Number(btn.dataset.value));
-    });
+    if (BM.static) {
+      document.getElementById('ratingHint').textContent = 'Оценки доступны в полной версии на сервере';
+      document.getElementById('ratingStars').classList.add('is-disabled');
+      document.getElementById('ratingStars').setAttribute('aria-disabled', 'true');
+    } else {
+      document.getElementById('ratingHint').textContent = state.user
+        ? (game.myRating ? `Ваша оценка: ${game.myRating} из 5` : 'Поставьте оценку — это поможет другим')
+        : 'Войдите, чтобы оценить игру';
+      document.getElementById('ratingStars').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-value]');
+        if (btn) rate(Number(btn.dataset.value));
+      });
+    }
 
     /* управление */
     if (game.controls && game.controls.length) {
