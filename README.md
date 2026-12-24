@@ -47,6 +47,28 @@ PORT=8080 node server/index.js
 
 ---
 
+## Как посмотреть сайт через GitHub
+
+GitHub Pages для этого проекта **не подойдёт**: там отдаётся только статика, а сайту нужен
+Node-сервер и файл SQLite, иначе все запросы к `/api/...` будут отдавать 404.
+
+Рабочий вариант — **GitHub Codespaces** (в репозитории уже есть `.devcontainer`):
+
+1. На странице репозитория: **Code ▸ Codespaces ▸ Create codespace on `arena/ef5aafab-bmgla63`**.
+2. Codespace сам запустит сервер (`postStartCommand` → `.devcontainer/start-server.sh`).
+3. Вкладка **Ports** → порт **3000** → правый клик ▸ **Port Visibility ▸ Public**, если нужна ссылка для других.
+4. Открывается адрес вида `https://<имя>-3000.app.github.dev` — полноценный сайт с БД и админкой.
+
+Если сервер не поднялся сам — выполните в терминале `npm start`.
+Контейнер Codespace эфемерный: база `data/belaya-mgla.db` и загруженные файлы исчезнут
+при удалении Codespace (они в `.gitignore`).
+
+Для постоянного хостинга нужен Node-хостинг с диском (Render, Railway, Fly.io, VPS):
+Start — `npm start`, постоянный диск в `/data`, переменные `DB_FILE=/data/belaya-mgla.db`,
+`ADMIN_LOGIN`, `ADMIN_PASSWORD`. Vercel/Netlify не подходят (нет постоянной ФС).
+
+---
+
 ## Что реализовано
 
 ### Публичная часть
