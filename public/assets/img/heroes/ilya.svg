@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" width="400" height="460">
+  <defs>
+    <radialGradient id="g1" cx="30%" cy="12%" r="80%">
+      <stop offset="0" stop-color="#7fd8ff" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#0c3646" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#070a09" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#070a09" stop-opacity=".95"/>
+    </linearGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="28"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <rect width="400" height="460" fill="#080b0a"/>
+  <rect width="400" height="460" fill="url(#g1)"/>
+  <g filter="url(#blur)" opacity=".5">
+    <circle cx="120" cy="90" r="70" fill="#7fd8ff" opacity=".55"/>
+    <circle cx="310" cy="300" r="90" fill="#0c3646"/>
+  </g>
+  <g color="#7fd8ff" transform="translate(100 118) scale(1)">
+    <g stroke="currentColor" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M100 46v108"/><path d="M53 73l94 54"/><path d="M147 73l-94 54"/><path d="M100 66l-12-12M100 66l12-12M100 134l-12 12M100 134l12 12"/></g>
+  </g>
+  <rect width="400" height="460" filter="url(#grain)" opacity=".06"/>
+  <rect width="400" height="460" fill="url(#g2)"/>
+  <text x="200" y="404" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="13" letter-spacing="6" fill="#7fd8ff" opacity=".85">ЛЁД</text>
+</svg>

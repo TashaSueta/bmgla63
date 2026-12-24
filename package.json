@@ -1,0 +1,16 @@
+{
+  "name": "belaya-mgla",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Белая мгла: Выживание — игровая платформа с библиотекой браузерных игр, админ-панелью и новостями",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "seed": "node server/seed.js --force",
+    "export:pages": "node scripts/export-pages.mjs"
+  },
+  "engines": {
+    "node": ">=22.5"
+  }
+}

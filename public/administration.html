@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Информация об администрации — Белая мгла</title>
+  <meta name="description" content="Администрация платформы «Белая мгла»: состав команды, правила, сроки ответа и порядок обращений.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow" data-text="administration.eyebrow">Кто держит станцию</span>
+        <h1 class="mt-1" data-text="administration.title">Информация об администрации</h1>
+        <p data-text="administration.lead">Команда платформы, правила и порядок обращений. Мы отвечаем на письма, проверяем каждую игру перед публикацией и не скрываем, кто за что отвечает.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Состав</span>
+            <h2 class="section-title">Команда платформы</h2>
+          </div>
+        </div>
+        <div class="team-grid" id="teamGrid">
+          <div class="skeleton" style="min-height:220px"></div>
+          <div class="skeleton" style="min-height:220px"></div>
+          <div class="skeleton" style="min-height:220px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Правила станции</span>
+            <h2 class="section-title">Как мы работаем</h2>
+          </div>
+        </div>
+        <div class="rules-grid">
+          <div class="rule-card reveal">
+            <div class="rule-num">01</div>
+            <h3>Публикация игр</h3>
+            <p>Игры добавляет только владелец платформы через админ-панель. Пользователи не могут загружать игры в каталог.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">02</div>
+            <h3>Проверка контента</h3>
+            <p>Каждая игра проверяется вручную: запуск в браузере, работа на телефоне, отсутствие внешних запросов.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">03</div>
+            <h3>Безопасность</h3>
+            <p>Игры запускаются в изолированном контейнере. Они не получают доступ к вашему профилю и данным станции.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">04</div>
+            <h3>Обращения</h3>
+            <p>Через форму обратной связи. Срок ответа — до 24 часов в рабочее время, до 48 часов в выходные.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">05</div>
+            <h3>Оценки и отзывы</h3>
+            <p>Оценка ставится один раз и может быть изменена. Наказаний за низкие оценки нет — только за спам и оскорбления.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">06</div>
+            <h3>Данные</h3>
+            <p>Мы храним только логин, e-mail, аватар и историю игр. Пароли хранятся в виде необратимых хешей.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="contact-card reveal">
+          <div class="flex between center wrap gap-2">
+            <div>
+              <span class="eyebrow">Связь</span>
+              <h2 class="section-title mt-1" style="font-size:1.5rem">Нужен человек, а не бот?</h2>
+              <p class="muted mt-2" style="max-width:560px">Напишите через форму обратной связи — письмо попадёт в панель администрации. Укажите тему, чтобы мы сразу передали его нужному человеку.</p>
+            </div>
+            <a class="btn btn-emerald" href="/contacts">Написать администрации →</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/administration.js"></script>
+</body>
+</html>

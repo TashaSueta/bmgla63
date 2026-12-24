@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200" role="img" aria-label="Метель">
+  <defs>
+    <linearGradient id="bgm" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a1418"/><stop offset="1" stop-color="#060a0c"/>
+    </linearGradient>
+    <radialGradient id="glowm" cx="0.3" cy="0.2" r="0.9">
+      <stop offset="0" stop-color="#7fd8ff" stop-opacity="0.55"/><stop offset="1" stop-color="#7fd8ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="200" height="200" rx="44" fill="url(#bgm)"/>
+  <rect width="200" height="200" rx="44" fill="url(#glowm)"/>
+  <g fill="none" stroke="#bfe9ff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M46 78h74a16 16 0 10-16-16M46 100h104M46 122h74a16 16 0 11-16 16"/>
+  </g>
+  <circle cx="100" cy="100" r="70" fill="none" stroke="#bfe9ff" stroke-opacity="0.16" stroke-width="1.4"/>
+</svg>

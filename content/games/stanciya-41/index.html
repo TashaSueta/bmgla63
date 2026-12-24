@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Станция 41 — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#060a09;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const TOTAL_DAYS = 40;
+  const ACTIONS = [
+    { id: 'coal', name: 'Вылазка за углём', desc: '+24 угля · −6 обшивки', short: 'УГОЛЬ' },
+    { id: 'repair', name: 'Ремонт обшивки', desc: '+16 обшивки · −6 угля', short: 'РЕМОНТ' },
+    { id: 'kitchen', name: 'Кухня и заготовки', desc: '+16 еды · −4 угля', short: 'КУХНЯ' },
+    { id: 'rest', name: 'Отдых и лечение', desc: '+2 человека · −6 еды', short: 'ОТДЫХ' },
+    { id: 'quiet', name: 'Тихий режим', desc: '+10 тепла · −8 угля', short: 'ТИШИНА' }
+  ];
+
+  const state = {
+    day: 1, coal: 90, food: 80, wall: 100, heat: 72, people: 30,
+    actionsLeft: 2, log: [], phase: 'play', buttons: [], endDayBtn: null,
+    storm: 0, shake: 0, snow: [], scroll: 0, events: [], best: 0, noise: 10
+  };
+  try { state.best = Number(localStorage.getItem('bm-stanciya-best')) || 0; } catch {}
+
+  function log(text) {
+    state.log.unshift({ text, day: state.day });
+    state.log = state.log.slice(0, 5);
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.snow = Array.from({ length: Math.round(W / 16) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.7 + .4, v: 14 + Math.random() * 40
+    }));
+    layout();
+  }
+
+  function layout() {
+    const cols = W > 760 ? 5 : 2;
+    const gap = 10;
+    const cardW = (W - 40 - gap * (cols - 1)) / cols;
+    const cardH = W > 760 ? 88 : 74;
+    const startY = H - 132 - Math.ceil(5 / cols) * (cardH + gap);
+    state.buttons = ACTIONS.map((a, i) => ({
+      x: 20 + (i % cols) * (cardW + gap),
+      y: startY + Math.floor(i / cols) * (cardH + gap),
+      w: cardW, h: cardH, action: a
+    }));
+    state.endDayBtn = { x: W - 200, y: H - 62, w: 180, h: 42 };
+  }
+
+  function reset() {
+    Object.assign(state, {
+      day: 1, coal: 90, food: 80, wall: 100, heat: 72, people: 30,
+      actionsLeft: 2, log: [], phase: 'play', storm: 0, noise: 10
+    });
+    log('Смена началась. Сорок дней метели.');
+  }
+
+  function clampAll() {
+    state.coal = Math.max(0, state.coal);
+    state.food = Math.max(0, state.food);
+    state.wall = Math.max(0, state.wall);
+    state.heat = Math.max(0, Math.min(100, state.heat));
+    state.people = Math.max(0, state.people);
+  }
+
+  function doAction(a) {
+    if (state.phase !== 'play' || state.actionsLeft <= 0) return;
+    if (a.id === 'coal') { state.coal += 24; state.wall -= 6; state.noise += 6; log('Вылазка удалась: +24 угля, обшивка страдает.'); }
+    if (a.id === 'repair') {
+      if (state.coal < 6) { log('Не хватает угля на ремонт.'); return; }
+      state.coal -= 6; state.wall += 16; state.noise += 4; log('Обшивка укреплена: +16.');
+    }
+    if (a.id === 'kitchen') {
+      if (state.coal < 4) { log('Не хватает угля для кухни.'); return; }
+      state.coal -= 4; state.food += 16; log('Заготовки пополнены: +16 еды.');
+    }
+    if (a.id === 'rest') {
+      if (state.food < 6) { log('Еды не хватает на отдых.'); return; }
+      state.food -= 6; state.people += 2; log('Люди отдохнули: +2 человека.');
+    }
+    if (a.id === 'quiet') {
+      if (state.coal < 8) { log('Не хватает угля для тихого режима.'); return; }
+      state.coal -= 8; state.heat += 10; state.noise = Math.max(0, state.noise - 8); log('Тихий режим: +10 тепла, шум снижен.');
+    }
+    state.actionsLeft--;
+    clampAll();
+  }
+
+  function nextDay() {
+    if (state.phase !== 'play') return;
+    state.phase = 'day';
+
+    // расход
+    const coalUse = 7 + Math.round(state.people / 12);
+    state.coal -= coalUse;
+    state.food -= Math.round(state.people / 6) + 2;
+    clampAll();
+
+    if (state.coal <= 0) { state.heat -= 28; log('Уголь кончился — тепло падает.'); }
+    else { state.heat -= 6; }
+
+    if (state.food <= 0) {
+      state.people -= 2;
+      state.wall -= 3;
+      log('Голод: −2 человека.');
+    }
+
+    if (state.wall < 30) {
+      state.heat -= 8;
+      log('Обшивка повреждена: тепло уходит.');
+    }
+
+    // событие
+    const roll = Math.random();
+    state.noise = Math.max(0, state.noise - 4);
+    if (state.noise > 40 && roll < .45) {
+      state.wall -= 10;
+      log('Слухач прошёл вдоль стены: −10 обшивки.');
+    } else if (roll < .18) {
+      state.food += 8;
+      log('Найдены запасы в соседнем модуле: +8 еды.');
+    } else if (roll < .3) {
+      state.heat -= 10;
+      state.storm = 1;
+      log('Порыв ветра: −10 тепла.');
+    } else if (roll < .42) {
+      state.people += 1;
+      log('К станции вышел выживший: +1 человек.');
+    }
+
+    state.storm = Math.max(state.storm, .6);
+    clampAll();
+    state.day++;
+    state.actionsLeft = 2;
+    state.phase = 'play';
+
+    if (state.people <= 0 || state.wall <= 0) { state.phase = 'lose'; log('Станция 41 потеряна.'); return; }
+    if (state.day > TOTAL_DAYS) {
+      state.phase = 'win';
+      const score = Math.round(state.people * 10 + state.heat + state.wall);
+      state.best = Math.max(state.best, score);
+      try { localStorage.setItem('bm-stanciya-best', String(state.best)); } catch {}
+      log('Метель закончилась. Вы выжили.');
+    }
+  }
+
+  function gauge(x, y, w, label, value, max, color) {
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200,212,206,.85)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText(label, x, y - 6);
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, 7, 4); ctx.fill();
+    ctx.fillStyle = color;
+    ctx.beginPath(); ctx.roundRect(x, y, w * Math.max(0, Math.min(1, value / max)), 7, 4); ctx.fill();
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(238,243,240,.9)';
+    ctx.font = '700 10px system-ui, sans-serif';
+    ctx.fillText(`${Math.round(value)}`, x + w, y - 6);
+  }
+
+  function drawStation() {
+    const cx = W / 2, cy = H * .34;
+    const scale = Math.min(W, H) / 900;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.scale(scale, scale);
+
+    // морозный ореол
+    const glow = ctx.createRadialGradient(0, 0, 20, 0, 0, 300);
+    glow.addColorStop(0, `rgba(62,224,165,${.06 + state.heat / 100 * .08})`);
+    glow.addColorStop(1, 'rgba(62,224,165,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(-320, -320, 640, 640);
+
+    // модули
+    const modules = [
+      { x: -170, y: -30, w: 120, h: 76, label: 'ЖИЛОЙ' },
+      { x: 40, y: -60, w: 140, h: 92, label: 'КОТЕЛЬНАЯ' },
+      { x: -90, y: 70, w: 180, h: 66, label: 'СКЛАД' }
+    ];
+    for (const m of modules) {
+      ctx.fillStyle = '#0d1513';
+      ctx.strokeStyle = 'rgba(120,150,140,.45)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(m.x, m.y, m.w, m.h, 6); ctx.fill(); ctx.stroke();
+      // окна
+      const lit = state.heat > 25;
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = lit ? 'rgba(255,150,60,.75)' : 'rgba(90,110,105,.3)';
+        ctx.fillRect(m.x + 12 + i * 24, m.y + 16, 12, 12);
+      }
+      ctx.fillStyle = 'rgba(160,180,172,.55)';
+      ctx.font = '600 8px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(m.label, m.x + m.w / 2, m.y + m.h - 8);
+    }
+    // труба
+    ctx.fillStyle = '#0c1210';
+    ctx.fillRect(96, -150, 22, 92);
+    ctx.strokeStyle = 'rgba(120,150,140,.4)';
+    ctx.strokeRect(96, -150, 22, 92);
+    // дым
+    for (let i = 0; i < 5; i++) {
+      const t = performance.now() / 900 + i * .7;
+      const y = -150 - (t % 1) * 90;
+      const r = 8 + (t % 1) * 18;
+      ctx.fillStyle = `rgba(200,220,215,${.09 * (1 - (t % 1))})`;
+      ctx.beginPath(); ctx.arc(107 + Math.sin(t) * 12, y, r, 0, 7); ctx.fill();
+    }
+    // люди
+    for (let i = 0; i < Math.min(12, Math.ceil(state.people / 3)); i++) {
+      const a = (i / 12) * Math.PI * 2 + performance.now() / 6000;
+      const px = Math.cos(a) * 120, py = 40 + Math.sin(a) * 60;
+      ctx.fillStyle = 'rgba(238,243,240,.5)';
+      ctx.beginPath(); ctx.arc(px, py, 2.4, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#08120f'); g.addColorStop(1, '#050807');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    for (const f of state.snow) {
+      f.y += f.v / 60; f.x += Math.sin(f.y / 60) * .3;
+      if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+      ctx.globalAlpha = .35;
+      ctx.fillStyle = '#e6f5f0';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    drawStation();
+
+    // заголовок
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.fillText(`ДЕНЬ ${Math.min(state.day, TOTAL_DAYS)} / ${TOTAL_DAYS}`, 20, 34);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText(`Действий сегодня: ${state.actionsLeft} · шум ${Math.round(state.noise)}`, 20, 52);
+
+    // шкалы
+    const gw = Math.min(150, W * .2);
+    const gy = 92;
+    gauge(20, gy, gw, 'УГОЛЬ', state.coal, 160, 'rgba(255,196,107,.9)');
+    gauge(20 + gw + 22, gy, gw, 'ЕДА', state.food, 160, 'rgba(62,224,165,.85)');
+    if (W > 620) {
+      gauge(20 + (gw + 22) * 2, gy, gw, 'ОБШИВКА', state.wall, 120, 'rgba(140,200,235,.85)');
+      gauge(20 + (gw + 22) * 3, gy, gw, 'ТЕПЛО', state.heat, 100, 'rgba(255,138,60,.9)');
+    } else {
+      gauge(20, gy + 40, gw, 'ОБШИВКА', state.wall, 120, 'rgba(140,200,235,.85)');
+      gauge(20 + gw + 22, gy + 40, gw, 'ТЕПЛО', state.heat, 100, 'rgba(255,138,60,.9)');
+    }
+
+    // люди
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(`${state.people}`, W - 20, 36);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText('ЧЕЛОВЕК НА СТАНЦИИ', W - 20, 54);
+
+    // журнал
+    ctx.textAlign = 'left';
+    ctx.font = '500 11px system-ui, sans-serif';
+    state.log.slice(0, 3).forEach((entry, i) => {
+      ctx.fillStyle = `rgba(200,212,206,${.75 - i * .18})`;
+      ctx.fillText(`Д${entry.day} · ${entry.text}`, W > 620 ? W - 380 : 20, (W > 620 ? 84 : 172) + i * 16);
+    });
+
+    // кнопки действий
+    for (const b of state.buttons) {
+      const disabled = state.actionsLeft <= 0 || state.phase !== 'play';
+      ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12);
+      ctx.fillStyle = disabled ? 'rgba(255,255,255,.025)' : 'rgba(62,224,165,.09)';
+      ctx.fill();
+      ctx.strokeStyle = disabled ? 'rgba(255,255,255,.08)' : 'rgba(62,224,165,.42)';
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = disabled ? 'rgba(200,212,206,.45)' : '#eef3f0';
+      ctx.font = '700 12px system-ui, sans-serif';
+      ctx.fillText(b.action.name, b.x + 12, b.y + 24);
+      ctx.fillStyle = 'rgba(160,172,166,.8)';
+      ctx.font = '500 10.5px system-ui, sans-serif';
+      ctx.fillText(b.action.desc, b.x + 12, b.y + 42);
+    }
+
+    // кнопка дня
+    const bd = state.endDayBtn;
+    ctx.beginPath(); ctx.roundRect(bd.x, bd.y, bd.w, bd.h, 11);
+    ctx.fillStyle = 'rgba(255,138,60,.16)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,138,60,.55)'; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#ffd6b8';
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    ctx.fillText('ЗАВЕРШИТЬ ДЕНЬ →', bd.x + bd.w / 2, bd.y + 26);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(150,168,160,.5)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText('1–5 — действия · пробел — следующий день', 20, H - 18);
+
+    if (state.phase === 'win' || state.phase === 'lose') overlay();
+  }
+
+  function overlay() {
+    const w = Math.min(460, W - 40), h = 220, x = (W - w) / 2, y = (H - h) / 2;
+    const win = state.phase === 'win';
+    ctx.fillStyle = 'rgba(5,9,8,.94)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = win ? 'rgba(62,224,165,.45)' : 'rgba(255,90,90,.4)'; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.fillText(win ? 'МЕТЕЛЬ ЗАКОНЧИЛАСЬ' : 'СТАНЦИЯ ПОТЕРЯНА', W / 2, y + 60);
+    ctx.font = '400 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,212,206,.9)';
+    ctx.fillText(win ? `Людей спасено: ${state.people}` : `Продержались дней: ${state.day - 1}`, W / 2, y + 100);
+    ctx.fillText(`Тепло: ${Math.round(state.heat)} · Обшивка: ${Math.round(state.wall)}`, W / 2, y + 124);
+    ctx.fillStyle = 'rgba(62,224,165,.95)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText('НАЖМИТЕ — НОВАЯ СМЕНА', W / 2, y + h - 30);
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (state.phase === 'win' || state.phase === 'lose') { reset(); return; }
+    for (const b of state.buttons) {
+      if (e.clientX >= b.x && e.clientX <= b.x + b.w && e.clientY >= b.y && e.clientY <= b.y + b.h) {
+        doAction(b.action);
+        return;
+      }
+    }
+    const bd = state.endDayBtn;
+    if (e.clientX >= bd.x && e.clientX <= bd.x + bd.w && e.clientY >= bd.y && e.clientY <= bd.y + bd.h) nextDay();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (state.phase === 'win' || state.phase === 'lose') {
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); reset(); }
+      return;
+    }
+    const idx = Number(e.key) - 1;
+    if (idx >= 0 && idx < ACTIONS.length) doAction(ACTIONS[idx]);
+    if (e.key === ' ') { e.preventDefault(); nextDay(); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  reset();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    draw(dt);
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

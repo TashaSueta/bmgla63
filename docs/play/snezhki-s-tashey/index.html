@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Снежки с Ташей — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#0a1412;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const state = {
+    running: false, over: false, time: 30, score: 0, combo: 0, bestCombo: 0,
+    targets: [], hits: 0, misses: 0, snowballs: [], snow: [], popups: [],
+    spots: [], spawnTimer: 0, best: 0, lastTick: 0
+  };
+  try { state.best = Number(localStorage.getItem('bm-snezhki-best')) || 0; } catch {}
+
+  const COLS = 3, ROWS = 3;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    layoutSpots();
+    state.snow = Array.from({ length: Math.round(W / 16) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: Math.random() * 2 + .5, v: 16 + Math.random() * 40, a: Math.random() * .5 + .2
+    }));
+  }
+
+  function layoutSpots() {
+    const top = 130, bottom = H - 110;
+    const cellW = Math.min((W - 60) / COLS, 320);
+    const cellH = (bottom - top) / ROWS;
+    state.spots = [];
+    for (let r = 0; r < ROWS; r++) {
+      for (let c = 0; c < COLS; c++) {
+        state.spots.push({
+          x: W / 2 + (c - (COLS - 1) / 2) * cellW,
+          y: top + cellH * (r + .5),
+          r: Math.min(cellW, cellH) * .32
+        });
+      }
+    }
+  }
+
+  function reset() {
+    Object.assign(state, {
+      running: true, over: false, time: 30, score: 0, combo: 0, bestCombo: 0,
+      targets: [], hits: 0, misses: 0, snowballs: [], popups: [], spawnTimer: .3
+    });
+  }
+
+  function spawn() {
+    const free = state.spots.filter((s, i) => !state.targets.some((t) => t.spot === i));
+    if (!free.length) return;
+    const index = state.spots.indexOf(free[Math.floor(Math.random() * free.length)]);
+    const life = Math.max(.55, 1.5 - (30 - state.time) * .028);
+    state.targets.push({ spot: index, life, maxLife: life, up: 0, hit: false, hat: Math.random() > .5 });
+  }
+
+  function throwSnowball(x, y) {
+    state.snowballs.push({ x: W / 2, y: H + 20, tx: x, ty: y, t: 0, life: .28 });
+  }
+
+  function hitTarget(t, x, y) {
+    t.hit = true;
+    state.combo++;
+    state.bestCombo = Math.max(state.bestCombo, state.combo);
+    state.hits++;
+    const points = 1 + Math.floor(state.combo / 4);
+    state.score += points;
+    state.popups.push({ x, y, life: 1, text: `+${points}` });
+    throwSnowball(x, y);
+  }
+
+  function miss(x, y) {
+    state.combo = 0;
+    state.misses++;
+    state.time = Math.max(0, state.time - 1);
+    state.popups.push({ x, y, life: 1, text: '−1 сек', bad: true });
+    throwSnowball(x, y);
+  }
+
+  function gameOver() {
+    state.running = false; state.over = true;
+    state.best = Math.max(state.best, state.score);
+    try { localStorage.setItem('bm-snezhki-best', String(state.best)); } catch {}
+  }
+
+  function update(dt) {
+    state.time -= dt;
+    if (state.time <= 0) { state.time = 0; gameOver(); }
+
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawn();
+      const speed = 1 + (30 - state.time) * .06;
+      state.spawnTimer = Math.max(.22, .78 / speed) * (.7 + Math.random() * .7);
+    }
+
+    for (let i = state.targets.length - 1; i >= 0; i--) {
+      const t = state.targets[i];
+      t.up = Math.min(1, t.up + dt * 7);
+      if (t.hit) {
+        t.life -= dt * 2.4;
+        if (t.life <= 0) state.targets.splice(i, 1);
+        continue;
+      }
+      t.life -= dt;
+      if (t.life <= 0) {
+        if (t.up > .6) { state.combo = 0; }
+        state.targets.splice(i, 1);
+      }
+    }
+
+    for (let i = state.snowballs.length - 1; i >= 0; i--) {
+      const s = state.snowballs[i];
+      s.t += dt / s.life;
+      if (s.t >= 1) state.snowballs.splice(i, 1);
+    }
+    for (let i = state.popups.length - 1; i >= 0; i--) {
+      state.popups[i].life -= dt * 1.2;
+      state.popups[i].y -= dt * 40;
+      if (state.popups[i].life <= 0) state.popups.splice(i, 1);
+    }
+    for (const f of state.snow) { f.y += f.v * dt; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } }
+  }
+
+  function drawSnowman(cx, cy, r, up, hit, hat, scale) {
+    const s = r * (.6 + up * .4) * scale;
+    const y = cy + (1 - up) * r * .35;
+    ctx.save();
+    ctx.translate(cx, y);
+    // тело
+    ctx.fillStyle = hit ? 'rgba(220,245,238,.9)' : 'rgba(232,248,243,.94)';
+    ctx.beginPath(); ctx.arc(0, s * .55, s * .62, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, 0, s * .45, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(0, -s * .42, s * .3, 0, 7); ctx.fill();
+    // глаза
+    ctx.fillStyle = '#101a18';
+    ctx.beginPath(); ctx.arc(-s * .1, -s * .48, s * .05, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(s * .1, -s * .48, s * .05, 0, 7); ctx.fill();
+    // нос
+    ctx.fillStyle = '#ff8a3c';
+    ctx.beginPath();
+    ctx.moveTo(0, -s * .4); ctx.lineTo(s * .22, -s * .36); ctx.lineTo(0, -s * .32); ctx.closePath();
+    ctx.fill();
+    // пуговицы
+    ctx.fillStyle = 'rgba(20,32,30,.7)';
+    for (let i = 0; i < 3; i++) { ctx.beginPath(); ctx.arc(0, s * .1 + i * s * .22, s * .055, 0, 7); ctx.fill(); }
+    // шапка
+    if (hat) {
+      ctx.fillStyle = '#d04a1f';
+      ctx.beginPath(); ctx.roundRect(-s * .28, -s * .82, s * .56, s * .2, s * .06); ctx.fill();
+      ctx.fillRect(-s * .2, -s * .68, s * .4, s * .1);
+    }
+    ctx.restore();
+  }
+
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b1a1d'); g.addColorStop(.55, '#0a1614'); g.addColorStop(1, '#0d1512');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // станция вдалеке
+    ctx.fillStyle = 'rgba(6,12,11,.9)';
+    ctx.fillRect(W * .06, H * .12, W * .16, H * .2);
+    ctx.fillRect(W * .74, H * .16, W * .2, H * .17);
+    ctx.fillStyle = 'rgba(255,150,60,.5)';
+    for (let i = 0; i < 3; i++) ctx.fillRect(W * .09 + i * 18, H * .16, 7, 9);
+    for (let i = 0; i < 3; i++) ctx.fillRect(W * .77 + i * 20, H * .2, 7, 9);
+    // сугробы
+    ctx.fillStyle = 'rgba(180,215,208,.08)';
+    ctx.beginPath();
+    ctx.moveTo(0, H * .62);
+    for (let x = 0; x <= W; x += 60) ctx.lineTo(x, H * .62 - Math.sin(x * .01) * 26);
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
+  }
+
+  function draw() {
+    drawBackground();
+    for (const f of state.snow) {
+      ctx.globalAlpha = f.a;
+      ctx.fillStyle = '#e8f7f2';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // мишени
+    for (const t of state.targets) {
+      const spot = state.spots[t.spot];
+      const scale = t.hit ? Math.max(0, 1 - (1 - t.life / t.maxLife)) : 1;
+      if (scale > 0) drawSnowman(spot.x, spot.y, spot.r, t.up, t.hit, t.hat, 1);
+      // индикатор времени
+      if (!t.hit && t.up > .9) {
+        ctx.strokeStyle = `rgba(255,138,60,${.5 * (1 - t.life / t.maxLife)})`;
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(spot.x, spot.y, spot.r * .95, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (t.life / t.maxLife)); ctx.stroke();
+      }
+    }
+
+    // снежки
+    for (const s of state.snowballs) {
+      const x = s.x + (s.tx - s.x) * s.t;
+      const y = s.y + (s.ty - s.y) * s.t - Math.sin(s.t * Math.PI) * 80;
+      ctx.fillStyle = `rgba(255,255,255,${1 - s.t * .6})`;
+      ctx.beginPath(); ctx.arc(x, y, 6 - s.t * 2, 0, 7); ctx.fill();
+    }
+
+    for (const p of state.popups) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.textAlign = 'center';
+      ctx.font = '700 16px system-ui, sans-serif';
+      ctx.fillStyle = p.bad ? '#ff9c9c' : '#9bf5d2';
+      ctx.fillText(p.text, p.x, p.y);
+    }
+    ctx.globalAlpha = 1;
+
+    // HUD
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(`${state.score}`, 20, 40);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('ОЧКИ', 20, 58);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = state.time < 8 ? '#ff9c9c' : 'rgba(255,196,107,.95)';
+    ctx.font = '700 20px system-ui, sans-serif';
+    ctx.fillText(`${state.time.toFixed(1)}`, W - 20, 40);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('СЕКУНД', W - 20, 58);
+
+    if (state.combo > 1) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(62,224,165,.9)';
+      ctx.font = '700 14px system-ui, sans-serif';
+      ctx.fillText(`КОМБО ×${state.combo}`, W / 2, 42);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(150,168,160,.55)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('Тап / клик по снеговику · промах −1 секунда', W / 2, H - 18);
+
+    if (!state.running) overlay();
+  }
+
+  function overlay() {
+    const w = Math.min(440, W - 40), h = 220, x = (W - w) / 2, y = (H - h) / 2;
+    ctx.fillStyle = 'rgba(6,10,9,.93)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,138,60,.4)'; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.fillText(state.over ? 'ВРЕМЯ ВЫШЛО' : 'СНЕЖКИ С ТАШЕЙ', W / 2, y + 58);
+    ctx.font = '400 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,212,206,.9)';
+    if (state.over) {
+      ctx.fillText(`Очки: ${state.score} · Попаданий: ${state.hits}`, W / 2, y + 98);
+      ctx.fillText(`Лучшее комбо: ×${state.bestCombo} · Рекорд: ${state.best}`, W / 2, y + 122);
+    } else {
+      ctx.fillText('Тридцать секунд, снеговики и много снежков.', W / 2, y + 98);
+      ctx.fillText('Попадание — очко, промах — минус секунда.', W / 2, y + 122);
+    }
+    ctx.fillStyle = 'rgba(255,196,107,.95)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText(state.over ? 'НАЖМИТЕ — ЕЩЁ РАЗ' : 'НАЖМИТЕ ИЛИ ПРОБЕЛ — НАЧАТЬ', W / 2, y + h - 30);
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (!state.running) { reset(); return; }
+    let hitSomething = false;
+    for (const t of state.targets) {
+      if (t.hit) continue;
+      const spot = state.spots[t.spot];
+      if (Math.hypot(e.clientX - spot.x, e.clientY - spot.y) < spot.r * .95) {
+        hitTarget(t, e.clientX, e.clientY);
+        hitSomething = true;
+        break;
+      }
+    }
+    if (!hitSomething) miss(e.clientX, e.clientY);
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      if (!state.running) reset();
+    }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    if (state.running) update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

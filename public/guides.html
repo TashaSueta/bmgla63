@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Гайды и ивенты — Белая мгла</title>
+  <meta name="description" content="Гайды по выживанию на станции 41 и расписание ивентов платформы «Белая мгла».">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow" data-text="guides.eyebrow">База знаний</span>
+        <h1 class="mt-1" data-text="guides.title">Гайды и ивенты</h1>
+        <p data-text="guides.lead">Гайды по игре и разборы событий: топка, войска, лабиринт, остров и режимы «Белой мглы».</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="gen-tabs" id="guideTabs">
+          <button class="gen-tab active" data-kind="">Всё</button>
+          <button class="gen-tab" data-kind="event">Ивенты</button>
+          <button class="gen-tab" data-kind="guide">Гайды</button>
+        </div>
+
+        <div id="eventsWrap" class="mb-4"></div>
+
+        <div class="section-head" id="guidesHead">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Библиотека знаний</span>
+            <h2 class="section-title">Гайды по игре</h2>
+          </div>
+        </div>
+        <div class="game-grid" id="guidesGrid" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/guides.js"></script>
+</body>
+</html>

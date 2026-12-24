@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 460" width="400" height="460">
+  <defs>
+    <radialGradient id="g1" cx="30%" cy="12%" r="80%">
+      <stop offset="0" stop-color="#9fe8c9" stop-opacity=".55"/>
+      <stop offset=".45" stop-color="#0d3d31" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#070a09" stop-opacity="1"/>
+    </radialGradient>
+    <linearGradient id="g2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#070a09" stop-opacity=".95"/>
+    </linearGradient>
+    <filter id="blur"><feGaussianBlur stdDeviation="28"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2"/><feColorMatrix type="saturate" values="0"/></filter>
+  </defs>
+  <rect width="400" height="460" fill="#080b0a"/>
+  <rect width="400" height="460" fill="url(#g1)"/>
+  <g filter="url(#blur)" opacity=".5">
+    <circle cx="120" cy="90" r="70" fill="#9fe8c9" opacity=".55"/>
+    <circle cx="310" cy="300" r="90" fill="#0d3d31"/>
+  </g>
+  <g color="#9fe8c9" transform="translate(100 118) scale(1)">
+    <g stroke="currentColor" stroke-width="3.4" stroke-linecap="round" fill="none"><path d="M52 84h62a15 15 0 1 0-15-15"/><path d="M46 108h84a17 17 0 1 1-17 17"/><path d="M62 132h44"/></g>
+  </g>
+  <rect width="400" height="460" filter="url(#grain)" opacity=".06"/>
+  <rect width="400" height="460" fill="url(#g2)"/>
+  <text x="200" y="404" text-anchor="middle" font-family="Manrope, Arial, sans-serif" font-size="13" letter-spacing="6" fill="#9fe8c9" opacity=".85">ВОЗДУХ</text>
+</svg>

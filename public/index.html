@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Белая мгла: Выживание — помощь и игровая платформа</title>
+  <meta name="description" content="Белая мгла: Выживание — помощь по станции и платформа браузерных игр: библиотека игр и мини-игр, гайды, герои по поколениям, новости и поддержка. Играйте без установки.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <!-- ================= HERO ================= -->
+    <section class="hero">
+      <div class="hero-bg" id="heroBg"></div>
+      <canvas class="hero-canvas" id="heroCanvas" aria-hidden="true"></canvas>
+      <div class="hero-fade"></div>
+      <div class="container">
+        <div class="hero-inner">
+          <div class="hero-eyebrow">
+            <span data-text="home.eyebrow">игровая платформа · библиотека игр · помощь</span>
+          </div>
+          <h1 class="hero-title">
+            <span class="hero-line"><span data-text="home.title1">Белая</span> <span class="outline" data-text="home.title2">мгла</span></span>
+            <span class="hero-script">
+              <span data-text="home.script">выживание</span>
+              <span class="hero-dash" aria-hidden="true">—</span>
+              <span class="hero-help" data-text="home.help">помощь</span>
+            </span>
+          </h1>
+          <p class="hero-lead" data-text="home.lead">
+            Свирепая метель прошлась по планете и оставила после себя руины. Зажгите топку, соберите людей — а мы поможем
+            разобраться: гайды, ответы администрации и игры прямо в браузере, без установки и регистрации.
+          </p>
+          <div class="hero-actions" id="heroActions">
+            <a class="btn btn-primary btn-lg" href="/library">Играть бесплатно</a>
+            <a class="btn btn-ember btn-lg" href="/guides">Помощь и гайды</a>
+          </div>
+          <div class="mt-3 dim" style="font-size:12.5px" id="heroHint" data-text="home.recommend">Загружаем рекомендацию…</div>
+        </div>
+        <div class="hero-temp">
+          <div class="value">−41<sup>°</sup>C</div>
+          <div class="label">за бортом</div>
+        </div>
+      </div>
+      <div class="container">
+        <div class="hero-stats" id="heroStats">
+          <div class="hero-stat"><div class="value">—</div><div class="label" data-text="home.stat.games">игр в библиотеке</div></div>
+          <div class="hero-stat"><div class="value">—</div><div class="label" data-text="home.stat.users">выживших на станции</div></div>
+          <div class="hero-stat"><div class="value">−41 °C</div><div class="label" data-text="home.stat.temp">средняя температура</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= РАДИО ================= -->
+    <section class="radio-strip" aria-label="Онлайн-радио">
+      <div class="container radio-inner">
+        <div class="radio-label"><span class="live-dot"></span> <span data-text="home.radio.title">Радио онлайн</span></div>
+        <button class="radio-play" id="radioPlay" aria-label="Включить радио">
+          <svg id="radioPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <div class="radio-eq" id="radioEq" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div class="radio-meta">
+          <div class="radio-now" id="radioNow">Русское онлайн-радио — включите, чтобы слушать</div>
+          <div class="radio-station" id="radioStation">Станция: загрузка…</div>
+        </div>
+        <select class="radio-select" id="radioSelect" aria-label="Выбор радиостанции">
+          <option>Загрузка станций…</option>
+        </select>
+        <input class="radio-volume" id="radioVolume" type="range" min="0" max="100" value="65" aria-label="Громкость">
+        <span class="radio-hint" data-text="home.radio.hint">Поток может не работать в вашей сети — выберите другую станцию</span>
+      </div>
+    </section>
+
+    <!-- Блоки главной собираются из конструктора сайта (админ-панель → Сайт) -->
+    <div id="homeBlocks"></div>
+  </main>
+
+  <div id="footer-slot"></div>
+
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/home.js"></script>
+</body>
+</html>

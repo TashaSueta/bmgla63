@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Ледяной дозор — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#050807;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const state = {
+    running: false, over: false, paused: false,
+    score: 0, wave: 1, heat: 100, heatMax: 100,
+    turretX: 0, targetX: 0, shooting: false, cooldown: 0,
+    shards: [], bullets: [], sparks: [], snow: [],
+    kills: 0, spawnTimer: 0, time: 0, shake: 0
+  };
+
+  const best = (() => { try { return Number(localStorage.getItem('bm-dozor-best')) || 0; } catch { return 0; } })();
+  let record = best;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (state.turretX === 0) { state.turretX = W / 2; state.targetX = W / 2; }
+    makeSnow();
+  }
+
+  function makeSnow() {
+    state.snow = Array.from({ length: Math.round(W / 12) }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.7 + 0.4, v: Math.random() * 40 + 18, a: Math.random() * .5 + .15
+    }));
+  }
+
+  function reset() {
+    state.running = true; state.over = false; state.paused = false;
+    state.score = 0; state.wave = 1; state.heat = 100; state.kills = 0;
+    state.shards = []; state.bullets = []; state.sparks = [];
+    state.spawnTimer = 0.6; state.time = 0; state.shake = 0;
+    state.turretX = W / 2; state.targetX = W / 2;
+  }
+
+  function spawnShard() {
+    const size = 16 + Math.random() * 20;
+    state.shards.push({
+      x: 40 + Math.random() * (W - 80), y: -40,
+      size, vy: 55 + state.wave * 16 + Math.random() * 40,
+      vx: (Math.random() - .5) * 26, rot: Math.random() * Math.PI, vr: (Math.random() - .5) * 2,
+      hue: Math.random() > .7 ? 28 : 168
+    });
+  }
+
+  function burst(x, y, color, count = 12) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, s = 40 + Math.random() * 160;
+      state.sparks.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: .5 + Math.random() * .5, color });
+    }
+  }
+
+  function shoot() {
+    if (state.cooldown > 0) return;
+    state.cooldown = .17;
+    state.bullets.push({ x: state.turretX, y: H - 74, vy: -820 });
+    burst(state.turretX, H - 74, '255,170,80', 4);
+  }
+
+  function update(dt) {
+    state.time += dt;
+    state.wave = 1 + Math.floor(state.score / 8);
+    const shardSpeed = 1 + (state.wave - 1) * .11;
+
+    // движение
+    const speed = 460;
+    if (state.turretX < state.targetX) state.turretX = Math.min(state.targetX, state.turretX + speed * dt);
+    if (state.turretX > state.targetX) state.turretX = Math.max(state.targetX, state.turretX - speed * dt);
+    state.turretX = Math.max(26, Math.min(W - 26, state.turretX));
+
+    state.cooldown = Math.max(0, state.cooldown - dt);
+    if (state.shooting) shoot();
+
+    // спавн
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawnShard();
+      state.spawnTimer = Math.max(.32, .95 - state.wave * .055) * (0.75 + Math.random() * .5);
+    }
+
+    // осколки
+    for (let i = state.shards.length - 1; i >= 0; i--) {
+      const s = state.shards[i];
+      s.y += s.vy * shardSpeed * dt;
+      s.x += s.vx * dt;
+      s.rot += s.vr * dt;
+      if (s.y > H - 44) {
+        state.heat -= 14;
+        state.shake = 10;
+        burst(s.x, H - 46, '120,220,255', 14);
+        state.shards.splice(i, 1);
+        if (state.heat <= 0) { state.heat = 0; gameOver(); }
+      }
+    }
+
+    // пули
+    for (let i = state.bullets.length - 1; i >= 0; i--) {
+      const b = state.bullets[i];
+      b.y += b.vy * dt;
+      if (b.y < -20) { state.bullets.splice(i, 1); continue; }
+      for (let j = state.shards.length - 1; j >= 0; j--) {
+        const s = state.shards[j];
+        if (Math.hypot(b.x - s.x, b.y - s.y) < s.size * .85) {
+          burst(s.x, s.y, s.hue === 28 ? '255,180,100' : '140,235,210', 14);
+          state.shards.splice(j, 1);
+          state.bullets.splice(i, 1);
+          state.score += 1; state.kills += 1;
+          break;
+        }
+      }
+    }
+
+    // искры
+    for (let i = state.sparks.length - 1; i >= 0; i--) {
+      const p = state.sparks[i];
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      p.vy += 180 * dt; p.life -= dt;
+      if (p.life <= 0) state.sparks.splice(i, 1);
+    }
+
+    for (const f of state.snow) {
+      f.y += f.v * dt; f.x += Math.sin(f.y / 50) * 8 * dt;
+      if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+    }
+
+    state.heat = Math.min(100, state.heat + 1.1 * dt); // топка немного восстанавливает тепло
+    state.shake = Math.max(0, state.shake - dt * 30);
+    if (state.score > record) { record = state.score; }
+  }
+
+  function gameOver() {
+    state.running = false; state.over = true;
+    try { localStorage.setItem('bm-dozor-best', String(record)); } catch {}
+    burst(state.turretX, H - 70, '255,140,60', 40);
+  }
+
+  /* ---------- отрисовка ---------- */
+  function drawBackground() {
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#07100f'); g.addColorStop(.55, '#060a09'); g.addColorStop(1, '#0b0d0a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+    // северное сияние
+    const aurora = ctx.createRadialGradient(W * .7, H * .12, 0, W * .7, H * .12, H * .7);
+    aurora.addColorStop(0, 'rgba(62,224,165,.16)'); aurora.addColorStop(1, 'rgba(62,224,165,0)');
+    ctx.fillStyle = aurora; ctx.fillRect(0, 0, W, H);
+
+    // силуэт стены
+    ctx.fillStyle = '#040706';
+    ctx.beginPath();
+    ctx.moveTo(0, H - 40);
+    for (let x = 0; x <= W; x += 60) ctx.lineTo(x, H - 40 - (Math.sin(x * .02) * 10 + 16));
+    ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+    // топка снизу
+    const fire = ctx.createRadialGradient(state.turretX, H + 10, 10, state.turretX, H + 10, 220);
+    fire.addColorStop(0, 'rgba(255,150,60,.55)'); fire.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = fire; ctx.fillRect(0, H - 260, W, 260);
+  }
+
+  function draw() {
+    ctx.save();
+    if (state.shake > 0) ctx.translate((Math.random() - .5) * state.shake, (Math.random() - .5) * state.shake);
+    drawBackground();
+
+    // снег
+    for (const f of state.snow) {
+      ctx.globalAlpha = f.a;
+      ctx.fillStyle = '#dcefe8';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // осколки
+    for (const s of state.shards) {
+      ctx.save();
+      ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+      ctx.beginPath();
+      const n = 5;
+      for (let i = 0; i < n; i++) {
+        const a = (i / n) * Math.PI * 2;
+        const r = s.size * (.68 + Math.random() * .06);
+        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+      }
+      ctx.closePath();
+      ctx.fillStyle = s.hue === 28 ? 'rgba(255,140,70,.24)' : 'rgba(120,220,255,.2)';
+      ctx.strokeStyle = s.hue === 28 ? 'rgba(255,170,110,.9)' : 'rgba(160,235,255,.85)';
+      ctx.lineWidth = 1.6; ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+
+    // пули
+    for (const b of state.bullets) {
+      const grd = ctx.createLinearGradient(b.x, b.y, b.x, b.y + 26);
+      grd.addColorStop(0, 'rgba(255,220,150,1)'); grd.addColorStop(1, 'rgba(255,120,50,0)');
+      ctx.strokeStyle = grd; ctx.lineWidth = 3; ctx.beginPath();
+      ctx.moveTo(b.x, b.y); ctx.lineTo(b.x, b.y + 26); ctx.stroke();
+    }
+
+    // искры
+    for (const p of state.sparks) {
+      ctx.globalAlpha = Math.max(0, p.life);
+      ctx.fillStyle = `rgba(${p.color},1)`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 2.2, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // турель
+    ctx.save();
+    ctx.translate(state.turretX, H - 40);
+    ctx.fillStyle = 'rgba(255,150,70,.9)';
+    ctx.beginPath(); ctx.moveTo(0, -34); ctx.lineTo(13, 0); ctx.lineTo(-13, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0c1412'; ctx.strokeStyle = 'rgba(255,180,110,.65)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -2, 15, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,220,170,.9)';
+    ctx.beginPath(); ctx.arc(0, -8, 4, 0, 7); ctx.fill();
+    ctx.restore();
+
+    // HUD
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(238,243,240,.92)';
+    ctx.fillText(`ОЧКИ ${state.score}`, 18, 30);
+    ctx.fillStyle = 'rgba(62,224,165,.85)';
+    ctx.fillText(`ВОЛНА ${state.wave}`, 18, 50);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(160,172,166,.8)';
+    ctx.fillText(`РЕКОРД ${record}`, W - 18, 30);
+
+    // тепло
+    const barW = Math.min(220, W * .4), barX = 18, barY = 62;
+    ctx.fillStyle = 'rgba(255,255,255,.1)';
+    ctx.fillRect(barX, barY, barW, 7);
+    const hg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    hg.addColorStop(0, '#ff5a1f'); hg.addColorStop(1, '#ffc46b');
+    ctx.fillStyle = hg;
+    ctx.fillRect(barX, barY, barW * (state.heat / 100), 7);
+    ctx.font = '500 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(200,210,205,.75)';
+    ctx.fillText('ТЕПЛО СТАНЦИИ', barX, barY + 22);
+
+    if (!state.running && !state.over) drawStart();
+    if (state.paused && state.running) drawPause();
+    if (state.over) drawOver();
+    ctx.restore();
+  }
+
+  function panel(title, lines, action) {
+    const w = Math.min(460, W - 40), h = 230;
+    const x = (W - w) / 2, y = (H - h) / 2;
+    ctx.fillStyle = 'rgba(5,9,8,.86)';
+    ctx.strokeStyle = 'rgba(62,224,165,.35)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText(title, W / 2, y + 62);
+    ctx.font = '400 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,212,206,.9)';
+    lines.forEach((line, i) => ctx.fillText(line, W / 2, y + 100 + i * 24));
+    ctx.fillStyle = 'rgba(62,224,165,.95)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText(action, W / 2, y + h - 32);
+  }
+
+  function drawStart() {
+    panel('ЛЕДЯНОЙ ДОЗОР', ['Стреляйте по осколкам, пока они не упали на стену.', 'Тепло станции не бесконечное. Держитесь до рассвета.'], 'НАЖМИТЕ ИЛИ ПРОБЕЛ — НАЧАТЬ');
+  }
+  function drawPause() {
+    panel('ПАУЗА', ['Игра приостановлена.'], 'НАЖМИТЕ ИЛИ P — ПРОДОЛЖИТЬ');
+  }
+  function drawOver() {
+    panel('СТАНЦИЯ ОСТЫЛА', [`Осколков отбито: ${state.kills}`, `Волна: ${state.wave}`, `Рекорд: ${record}`], 'НАЖМИТЕ — НАЧАТЬ ЗАНОВО');
+    try { localStorage.setItem('bm-dozor-best', String(record)); } catch {}
+  }
+
+  /* ---------- ввод ---------- */
+  const keys = {};
+  window.addEventListener('keydown', (e) => {
+    keys[e.key.toLowerCase()] = true;
+    if ([' ', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'].includes(e.key.toLowerCase())) e.preventDefault();
+    if (e.key === ' ' || e.key === 'Enter') primary();
+    if (e.key.toLowerCase() === 'p' && state.running) state.paused = !state.paused;
+  });
+  window.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
+
+  function primary() {
+    if (state.over) { reset(); return; }
+    if (!state.running) { state.running = true; state.paused = false; return; }
+    if (state.paused) { state.paused = false; return; }
+    state.shooting = true;
+    shoot();
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    if (!state.running || state.over) { primary(); return; }
+    state.targetX = e.clientX;
+    state.shooting = true;
+    shoot();
+  });
+  cv.addEventListener('pointermove', (e) => {
+    if (!state.running || state.over) return;
+    if (e.pointerType === 'mouse' && !state.shooting) return;
+    state.targetX = e.clientX;
+  });
+  window.addEventListener('pointerup', () => { state.shooting = false; });
+  window.addEventListener('pointercancel', () => { state.shooting = false; });
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    if (state.running && !state.paused && !state.over) {
+      if (keys['arrowleft'] || keys['a']) state.targetX -= 520 * dt;
+      if (keys['arrowright'] || keys['d']) state.targetX += 520 * dt;
+      update(dt);
+    }
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

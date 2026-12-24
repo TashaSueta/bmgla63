@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800">
+  <defs>
+    <radialGradient id="room" cx="50%" cy="20%" r="80%">
+      <stop offset="0" stop-color="#1b2a26"/><stop offset="1" stop-color="#070a09"/>
+    </radialGradient>
+    <radialGradient id="warm" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#ff9a4d" stop-opacity=".85"/><stop offset="1" stop-color="#ff8a3c" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cold" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#7fe6c0" stop-opacity=".35"/><stop offset="1" stop-color="#3ee0a5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0f1614"/><stop offset="1" stop-color="#080b0a"/>
+    </linearGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="26"/></filter>
+  </defs>
+  <rect width="1280" height="800" fill="#070a09"/>
+  <rect width="1280" height="800" fill="url(#room)"/>
+  <!-- окно -->
+  <rect x="836" y="96" width="330" height="270" rx="10" fill="#0c1c22" stroke="#1e2b28" stroke-width="4"/>
+  <g opacity=".8">
+    <circle cx="905" cy="168" r="72" fill="url(#cold)"/>
+    <circle cx="1040" cy="240" r="60" fill="url(#cold)" opacity=".7"/>
+  </g>
+  <g fill="#dff5ec" opacity=".55">
+    <circle cx="880" cy="130" r="2.6"/><circle cx="940" cy="190" r="2"/><circle cx="1000" cy="140" r="3"/>
+    <circle cx="1060" cy="210" r="2.2"/><circle cx="1120" cy="160" r="2.6"/><circle cx="980" cy="280" r="2"/>
+    <circle cx="1100" cy="290" r="2.4"/><circle cx="920" cy="320" r="1.8"/><circle cx="1150" cy="250" r="2"/>
+  </g>
+  <g stroke="#cfe9e1" stroke-width="2" opacity=".18">
+    <path d="M872 128l16-16M888 128l-16-16M1032 156l14-14M1046 156l-14-14"/>
+  </g>
+  <!-- стол -->
+  <path d="M0 610h1280v190H0z" fill="url(#wall)"/>
+  <path d="M0 610h1280" stroke="#243330" stroke-width="3"/>
+  <!-- лампа -->
+  <circle cx="270" cy="470" r="150" fill="url(#warm)" opacity=".75"/>
+  <path d="M250 560l-16-110h72l-16 110z" fill="#1b2320" stroke="#33423c"/>
+  <rect x="228" y="556" width="84" height="14" rx="7" fill="#243030"/>
+  <!-- дневник -->
+  <g transform="translate(452 500) rotate(-7)">
+    <rect x="0" y="0" width="380" height="248" rx="8" fill="#d9d2c0" opacity=".92"/>
+    <rect x="0" y="0" width="26" height="248" rx="8" fill="#b9b09a"/>
+    <g stroke="#7d7666" stroke-width="3" opacity=".5">
+      <path d="M52 52h288M52 82h288M52 112h288M52 142h230M52 172h288M52 202h180"/>
+    </g>
+    <path d="M300 226c10-14 26-16 38-6" stroke="#b9611f" stroke-width="3" fill="none" opacity=".7"/>
+  </g>
+  <!-- маршрут -->
+  <path d="M470 760c60-40 120 10 180-30s110 30 170-10 130 20 190-20" stroke="#3ee0a5" stroke-width="3" fill="none" stroke-dasharray="10 12" opacity=".55"/>
+  <g fill="#ff8a3c">
+    <circle cx="560" cy="742" r="4"/><circle cx="760" cy="712" r="4"/><circle cx="980" cy="716" r="4"/>
+  </g>
+  <rect width="1280" height="800" fill="url(#wall)" opacity=".18"/>
+</svg>

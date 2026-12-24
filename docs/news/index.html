@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <!-- статическая версия для GitHub Pages: данные из docs/api -->
+  <script src="/bmgla63/assets/js/static-mode.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Интересные новости — Белая мгла</title>
+  <meta name="description" content="Новости платформы «Белая мгла: Выживание»: обновления сезонов, турниры, новые игры и технические отчёты.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/bmgla63/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/bmgla63/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow" data-text="news.eyebrow">Станция жива</span>
+        <h1 class="mt-1" data-text="news.title">Интересные новости</h1>
+        <p data-text="news.lead">Обновления сезонов, турниры, новые игры и заметки с той стороны метели. Всё, что происходит на платформе и вокруг станции 41.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="news-layout mb-4">
+          <div id="newsFeature"><div class="skeleton" style="min-height:380px"></div></div>
+          <div class="news-side" id="newsSide"></div>
+        </div>
+
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Архив</span>
+            <h2 class="section-title">Все материалы</h2>
+          </div>
+          <a class="section-link" href="/bmgla63/guides">Гайды и ивенты →</a>
+        </div>
+        <div class="game-grid" id="newsGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/bmgla63/assets/js/core.js"></script>
+  <script src="/bmgla63/assets/js/pages/news.js"></script>
+</body>
+</html>

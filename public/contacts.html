@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Контакты для связи — Белая мгла</title>
+  <meta name="description" content="Связь с администрацией платформы «Белая мгла»: форма обратной связи, e-mail, сроки ответа и частые вопросы.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow" data-text="contacts.eyebrow">Обратная связь</span>
+        <h1 class="mt-1" data-text="contacts.title">Контакты для связи</h1>
+        <p data-text="contacts.lead">Напишите администрации — сообщение попадёт в панель управления, а не в пустоту. Отвечаем на e-mail, указанный в форме.</p>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="contact-layout">
+        <div class="contact-card">
+          <h2 class="section-title" style="font-size:1.35rem">Написать администрации</h2>
+          <p class="muted mt-1" style="font-size:13.5px">Все поля обязательны. Пожалуйста, не отправляйте один и тот же вопрос несколько раз.</p>
+
+          <form id="contactForm" class="mt-3" novalidate>
+            <div class="form-error" id="contactError"></div>
+            <div class="form-ok" id="contactOk"></div>
+
+            <div class="form-grid">
+              <div class="field">
+                <label for="cName">Имя</label>
+                <input class="input" id="cName" name="name" type="text" placeholder="Как к вам обращаться" maxlength="60" required>
+              </div>
+              <div class="field">
+                <label for="cEmail">E-mail</label>
+                <input class="input" id="cEmail" name="email" type="email" placeholder="you@example.com" maxlength="120" required>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="cTopic">Тема</label>
+              <select class="select" id="cTopic" name="topic" style="width:100%">
+                <option>Общий вопрос</option>
+                <option>Предложить игру</option>
+                <option>Ошибка на сайте</option>
+                <option>Игра не запускается</option>
+                <option>Жалоба на контент</option>
+                <option>Сотрудничество</option>
+              </select>
+            </div>
+
+            <div class="field">
+              <label for="cMessage">Сообщение</label>
+              <textarea class="textarea" id="cMessage" name="message" placeholder="Опишите ситуацию подробно: что вы делали, что произошло, какое устройство и браузер." maxlength="2000" required></textarea>
+              <div class="hint"><span id="charCount">0</span> / 2000</div>
+            </div>
+
+            <button class="btn btn-emerald" type="submit" id="contactSubmit" style="width:100%">Отправить сообщение</button>
+          </form>
+        </div>
+
+        <div>
+          <div class="contact-card">
+            <h3 style="font-size:1.05rem;margin-bottom:6px">Прямые контакты</h3>
+            <p class="muted" style="font-size:12px;margin:0 0 10px">Данные обновляет администрация в панели управления.</p>
+            <div id="contactInfo">
+              <div class="contact-item"><div class="contact-icon"></div><div><div class="k">Почта</div><div class="v">Загрузка…</div></div></div>
+            </div>
+          </div>
+
+          <div class="contact-card mt-3">
+            <h3 style="font-size:1.05rem;margin-bottom:12px">Правила сайта</h3>
+            <div class="rules-text" id="rulesText">Загрузка…</div>
+          </div>
+
+          <div class="contact-card mt-3">
+            <h3 style="font-size:1.05rem;margin-bottom:12px">Частые вопросы</h3>
+            <div id="faqList">Загрузка…</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/contacts.js"></script>
+</body>
+</html>

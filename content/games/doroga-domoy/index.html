@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Дорога домой — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#050807;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const ROOMS = [
+    {
+      name: 'Котельная', accent: '#ff8a3c',
+      desc: 'Печь ещё тёплая. Кто-то ушёл отсюда совсем недавно.',
+      items: [
+        { id: 'p1', name: 'Дневник на столе', text: 'Страница 1. «Если ты это читаешь — я ушёл к южному выходу. Топка проживёт ещё два дня, если не открывать вентиляцию. Не открывай вентиляцию.»', page: true },
+        { id: 'i1', name: 'Варежка под нарами', text: 'Одна варежка, левая. Вторая, видимо, осталась где-то в коридоре. На ней вышито «А.»' },
+        { id: 'i2', name: 'Жестяная кружка', text: 'В кружке замёрзшая вода. На дне — осадок чая. Кто-то пил здесь и никуда не спешил.' }
+      ]
+    },
+    {
+      name: 'Жилой блок', accent: '#9fe8c9',
+      desc: 'Двенадцать коек, одиннадцать аккуратно заправлены.',
+      items: [
+        { id: 'p2', name: 'Записка под подушкой', text: 'Страница 2. «Мы договорились не брать с собой вещи. Только страницы. Если кто-то вернётся — соберёт их все и поймёт, куда мы пошли.»', page: true },
+        { id: 'i3', name: 'Детский рисунок', text: 'На рисунке — станция, метель и три фигурки, держащиеся за руки. Сбоку подписано: «мы вернёмся».' },
+        { id: 'i4', name: 'Шкафчик с инструментами', text: 'Отвёртка, моток изоленты и аккуратно сложенная карта коридоров. На карте обведён южный выход.' }
+      ]
+    },
+    {
+      name: 'Радиоузел', accent: '#7fd8ff',
+      desc: 'Антенна гудит. В наушниках — только шум ветра.',
+      items: [
+        { id: 'p3', name: 'Журнал радиста', text: 'Страница 3. «Слышал голос на 41 метре. Он повторял наши имена. Я выключил приёмник и больше не включал. Если включишь — не отвечай.»', page: true },
+        { id: 'i5', name: 'Приёмник', text: 'Пыль на регуляторе громкости стёрта в одном месте. Кто-то всё-таки включал его. И слушал.' },
+        { id: 'i6', name: 'Наушники', text: 'Один наушник треснул. Внутри, между мембраной и корпусом, зажата сложенная бумажка — пустая.' }
+      ]
+    },
+    {
+      name: 'Оранжерея', accent: '#3ee0a5',
+      desc: 'Растения замёрзли, но лампа над ними всё ещё горит.',
+      items: [
+        { id: 'p4', name: 'Тетрадь ботаника', text: 'Страница 4. «Тепло нужно не только людям. Мы оставили лампу для ростков — если они выживут, станция тоже.»', page: true },
+        { id: 'i7', name: 'Росток в горшке', text: 'Один росток всё ещё зелёный. Вокруг него на полу вытоптан маленький круг — кто-то ходил здесь кругами много дней.' },
+        { id: 'i8', name: 'Лампа', text: 'Обычная лампа накаливания, подключённая к аккумулятору. Аккумулятор почти пуст.' }
+      ]
+    },
+    {
+      name: 'Южный выход', accent: '#ffc46b',
+      desc: 'Дверь приоткрыта. За ней — стена снега и узкая тропа.',
+      items: [
+        { id: 'p5', name: 'Страница у порога', text: 'Страница 5. «Мы уходим втроём. Если найдёшь шесть страниц — значит, прочитал всё, что мы успели. Шестая — не в дневнике. Она у тебя в руках: это то, что ты решишь дальше.»', page: true },
+        { id: 'i9', name: 'Следы на снегу', text: 'Три цепочки следов уходят в метель. Четвёртая — возвращается. Она обрывается в двух шагах от двери.' },
+        { id: 'exit', name: 'Выйти наружу', text: 'Вы выходите на тропу. Ветер сразу сбивает дыхание, но следы ещё видны. Дорога домой начинается здесь.' }
+      ]
+    }
+  ];
+
+  const state = { room: 0, pages: [], hover: null, panel: null, buttons: [], ending: false, snow: [], visited: new Set([0]) };
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.snow = Array.from({ length: Math.round(W / 18) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .4, v: 12 + Math.random() * 34
+    }));
+    layout();
+  }
+
+  function layout() {
+    const btnH = 46, gap = 8, pad = 20;
+    const y0 = H - 118;
+    state.buttons = [];
+    ROOMS[state.room].items.forEach((item, i) => {
+      const cols = 3;
+      const w = (W - pad * 2 - gap * (cols - 1)) / cols;
+      state.buttons.push({
+        x: pad + (i % cols) * (w + gap),
+        y: y0 + Math.floor(i / cols) * (btnH + gap),
+        w, h: btnH, item
+      });
+    });
+    state.rooms = ROOMS.map((r, i) => ({ x: pad + i * 0, y: 0, idx: i }));
+  }
+
+  function roomNavRects() {
+    const rects = [];
+    const pad = 20, gap = 6;
+    const w = Math.min(110, (W - pad * 2 - gap * 4) / 5);
+    ROOMS.forEach((r, i) => {
+      rects.push({ x: pad + i * (w + gap), y: 96, w, h: 30, idx: i, name: r.name });
+    });
+    return rects;
+  }
+
+  function openItem(item) {
+    if (item.page) {
+      if (!state.pages.includes(item.id)) state.pages.push(item.id);
+    }
+    if (item.id === 'exit') {
+      if (state.pages.length >= 5) {
+        state.ending = true;
+        state.panel = { title: 'Дорога домой', text: 'Вы делаете шаг за порог. Пять страниц дневника и одна, которую вы напишете сами. Станция за спиной продолжает гудеть — она дождётся.' };
+        return;
+      }
+      state.panel = { title: 'Пока рано', text: `Вы ещё не собрали все страницы дневника: ${state.pages.length} из 5.` };
+      return;
+    }
+    state.panel = { title: item.name, text: item.text, page: !!item.page };
+  }
+
+  function setRoom(i) {
+    state.room = i;
+    state.visited.add(i);
+    state.panel = null;
+    layout();
+  }
+
+  function drawRoom() {
+    const room = ROOMS[state.room];
+    const cx = W / 2, cy = H * .36;
+    ctx.save();
+    // фон-панель
+    const g = ctx.createRadialGradient(cx, cy, 20, cx, cy, Math.max(W, H) * .7);
+    g.addColorStop(0, 'rgba(18,30,27,.9)');
+    g.addColorStop(1, 'rgba(6,10,9,.2)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, H);
+
+    // «комната»: контур
+    const w = Math.min(W - 80, 780), h = Math.min(H * .36, 300);
+    ctx.strokeStyle = 'rgba(255,255,255,.08)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(cx - w / 2, cy + h / 2);
+    ctx.lineTo(cx - w / 2, cy - h / 2);
+    ctx.lineTo(cx + w / 2, cy - h / 2);
+    ctx.lineTo(cx + w / 2, cy + h / 2);
+    ctx.stroke();
+
+    // акцентное сияние
+    const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, w * .45);
+    glow.addColorStop(0, room.accent + '33');
+    glow.addColorStop(1, room.accent + '00');
+    ctx.fillStyle = glow;
+    ctx.fillRect(cx - w / 2, cy - h / 2, w, h);
+
+    // силуэты по комнатам
+    if (state.room === 0) {
+      // печь
+      ctx.fillStyle = '#101917';
+      ctx.strokeStyle = 'rgba(255,150,70,.5)';
+      ctx.beginPath(); ctx.roundRect(cx - 60, cy - 20, 120, 100, 10); ctx.fill(); ctx.stroke();
+      const fg = ctx.createRadialGradient(cx, cy + 40, 4, cx, cy + 40, 60);
+      fg.addColorStop(0, 'rgba(255,190,110,.9)'); fg.addColorStop(1, 'rgba(255,110,40,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(cx, cy + 40, 60, 0, 7); ctx.fill();
+    } else if (state.room === 1) {
+      // койки
+      for (let i = 0; i < 4; i++) {
+        ctx.fillStyle = '#0f1614';
+        ctx.strokeStyle = 'rgba(159,232,201,.25)';
+        ctx.beginPath(); ctx.roundRect(cx - 190 + i * 100, cy, 80, 34, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(159,232,201,.18)';
+        ctx.fillRect(cx - 190 + i * 100, cy - 12, 80, 12);
+      }
+    } else if (state.room === 2) {
+      // радио
+      ctx.fillStyle = '#0f1614';
+      ctx.strokeStyle = 'rgba(127,216,255,.35)';
+      ctx.beginPath(); ctx.roundRect(cx - 110, cy - 10, 220, 70, 8); ctx.fill(); ctx.stroke();
+      for (let i = 0; i < 8; i++) {
+        const bar = 4 + Math.abs(Math.sin(performance.now() / 400 + i)) * 22;
+        ctx.fillStyle = 'rgba(127,216,255,.5)';
+        ctx.fillRect(cx - 90 + i * 22, cy + 48 - bar, 10, bar);
+      }
+    } else if (state.room === 3) {
+      // оранжерея
+      for (let i = 0; i < 5; i++) {
+        ctx.strokeStyle = 'rgba(62,224,165,.3)';
+        ctx.beginPath();
+        ctx.moveTo(cx - 140 + i * 70, cy + 60);
+        ctx.quadraticCurveTo(cx - 150 + i * 70, cy - 30, cx - 120 + i * 70, cy - 40);
+        ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,196,107,.5)';
+      ctx.beginPath(); ctx.arc(cx, cy - 70, 10, 0, 7); ctx.fill();
+    } else {
+      // дверь
+      ctx.fillStyle = '#0c1412';
+      ctx.strokeStyle = 'rgba(255,196,107,.55)';
+      ctx.beginPath(); ctx.roundRect(cx - 46, cy - 60, 92, 130, 6); ctx.fill(); ctx.stroke();
+      const dg = ctx.createLinearGradient(cx - 46, cy, cx + 46, cy);
+      dg.addColorStop(0, 'rgba(255,255,255,.35)'); dg.addColorStop(1, 'rgba(255,255,255,.05)');
+      ctx.fillStyle = dg;
+      ctx.beginPath(); ctx.roundRect(cx - 30, cy - 46, 60, 112, 4); ctx.fill();
+      // следы
+      ctx.fillStyle = 'rgba(200,220,215,.35)';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath(); ctx.ellipse(cx - 4 + i * 14, cy + 84 + i * 3, 3, 2, .3, 0, 7); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#081210'); bg.addColorStop(.6, '#060b0a'); bg.addColorStop(1, '#050807');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    for (const f of state.snow) {
+      f.y += f.v / 60; if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+      ctx.globalAlpha = .22;
+      ctx.fillStyle = '#e6f5f0';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    drawRoom();
+
+    // заголовок
+    const room = ROOMS[state.room];
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 19px system-ui, sans-serif';
+    ctx.fillText(room.name.toUpperCase(), 20, 40);
+    ctx.fillStyle = 'rgba(160,172,166,.9)';
+    ctx.font = '500 12.5px system-ui, sans-serif';
+    ctx.fillText(room.desc, 20, 62);
+    ctx.fillStyle = 'rgba(62,224,165,.9)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText(`СТРАНИЦЫ ДНЕВНИКА: ${state.pages.length} / 5`, 20, 82);
+
+    // навигация по комнатам
+    for (const r of roomNavRects()) {
+      const active = r.idx === state.room;
+      ctx.beginPath(); ctx.roundRect(r.x, r.y, r.w, r.h, 8);
+      ctx.fillStyle = active ? 'rgba(62,224,165,.18)' : 'rgba(255,255,255,.04)';
+      ctx.fill();
+      ctx.strokeStyle = active ? 'rgba(62,224,165,.5)' : 'rgba(255,255,255,.09)';
+      ctx.stroke();
+      ctx.fillStyle = active ? '#b6ffe4' : 'rgba(200,212,206,.85)';
+      ctx.font = '600 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      const label = r.name.length > 12 ? r.name.slice(0, 11) + '…' : r.name;
+      ctx.fillText(label, r.x + r.w / 2, r.y + 19);
+    }
+
+    // кнопки предметов
+    for (const b of state.buttons) {
+      const hovered = state.hover === b.item.id;
+      ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 10);
+      ctx.fillStyle = hovered ? 'rgba(255,255,255,.09)' : 'rgba(255,255,255,.035)';
+      ctx.fill();
+      ctx.strokeStyle = hovered ? 'rgba(62,224,165,.5)' : 'rgba(255,255,255,.09)';
+      ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = 'rgba(238,243,240,.9)';
+      ctx.font = '600 11.5px system-ui, sans-serif';
+      const found = b.item.page && state.pages.includes(b.item.id);
+      ctx.fillText(`${found ? '✓ ' : ''}${b.item.name}`, b.x + 12, b.y + 20);
+      ctx.fillStyle = 'rgba(150,168,160,.7)';
+      ctx.font = '500 10px system-ui, sans-serif';
+      ctx.fillText(b.item.page ? 'дневник' : 'осмотреть', b.x + 12, b.y + 36);
+    }
+
+    // панель текста
+    if (state.panel) {
+      const w = Math.min(560, W - 40), h = 210, x = (W - w) / 2, y = (H - h) / 2;
+      ctx.fillStyle = 'rgba(6,11,10,.96)';
+      ctx.beginPath(); ctx.roundRect(x, y, w, h, 16); ctx.fill();
+      ctx.strokeStyle = 'rgba(255,196,107,.4)'; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#fff';
+      ctx.font = '700 17px system-ui, sans-serif';
+      ctx.fillText(state.panel.title, x + 24, y + 40);
+      ctx.fillStyle = 'rgba(200,212,206,.92)';
+      ctx.font = '400 13.5px system-ui, sans-serif';
+      const words = state.panel.text.split(' ');
+      let line = '', ly = y + 72;
+      for (const word of words) {
+        const test = line + word + ' ';
+        if (ctx.measureText(test).width > w - 48) {
+          ctx.fillText(line, x + 24, ly);
+          line = word + ' '; ly += 22;
+        } else line = test;
+      }
+      ctx.fillText(line, x + 24, ly);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(62,224,165,.95)';
+      ctx.font = '700 11.5px system-ui, sans-serif';
+      ctx.fillText(state.ending ? 'НАЖМИТЕ — ЗАВЕРШИТЬ' : 'НАЖМИТЕ, ЧТОБЫ ЗАКРЫТЬ', x + w / 2, y + h - 26);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(150,168,160,.5)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.fillText('Клик / тап по предмету · вкладки — переход между комнатами', W / 2, H - 14);
+  }
+
+  function pointer(x, y) {
+    if (state.panel) {
+      if (state.ending) { location.reload(); return; }
+      state.panel = null;
+      return;
+    }
+    for (const r of roomNavRects()) {
+      if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) { setRoom(r.idx); return; }
+    }
+    for (const b of state.buttons) {
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { openItem(b.item); return; }
+    }
+  }
+
+  cv.addEventListener('pointerdown', (e) => pointer(e.clientX, e.clientY));
+  cv.addEventListener('pointermove', (e) => {
+    let hover = null;
+    for (const b of state.buttons) {
+      if (e.clientX >= b.x && e.clientX <= b.x + b.w && e.clientY >= b.y && e.clientY <= b.y + b.h) hover = b.item.id;
+    }
+    state.hover = hover;
+    cv.style.cursor = hover || state.panel ? 'pointer' : 'default';
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  function loop() {
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

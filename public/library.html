@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Библиотека игр — Белая мгла</title>
+  <meta name="description" content="Каталог браузерных игр платформы «Белая мгла»: фильтры по жанрам, поиск, сортировка по популярности и новизне.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow" data-text="library.eyebrow">Каталог платформы</span>
+        <h1 class="mt-1" data-text="library.title">Библиотека игр</h1>
+        <p data-text="library.lead">Все игры запускаются прямо в браузере — без установки, регистрации и ожидания загрузки. Выберите жанр, найдите игру по названию или отсортируйте по популярности.</p>
+      </div>
+    </section>
+
+    <div class="container">
+      <div class="library-layout">
+        <aside class="filters" aria-label="Фильтры">
+          <div class="filter-group">
+            <div class="filter-group-title">Жанры</div>
+            <div class="filter-list" id="genreFilters">
+              <button class="filter-item active" data-genre="">Все игры <span class="count" id="countAll">—</span></button>
+            </div>
+          </div>
+          <div class="filter-group">
+            <div class="filter-group-title">Подборки</div>
+            <div class="filter-list">
+              <button class="filter-item special" data-author="Таша">
+                <span class="special-mark">★</span>
+                <span class="special-text">Мини-игры от Таши</span>
+                <span class="count">быстрые</span>
+              </button>
+              <button class="filter-item" data-section="popular">Популярное</button>
+            </div>
+          </div>
+        </aside>
+
+        <section>
+          <div class="library-toolbar">
+            <div class="grow" style="min-width:200px">
+              <input class="input" id="searchInput" type="search" placeholder="Поиск по названию, тегам, автору…" aria-label="Поиск игр">
+            </div>
+            <select class="select" id="sortSelect" aria-label="Сортировка">
+              <option value="popular">По популярности</option>
+              <option value="new">Сначала новые</option>
+              <option value="title">По названию</option>
+              <option value="rating">По оценке</option>
+            </select>
+            <span class="result-count" id="resultCount">Загрузка…</span>
+          </div>
+
+          <div class="chip-row mb-3" id="activeFilters"></div>
+
+          <div class="game-grid" id="gamesGrid">
+            <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+            <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+          </div>
+
+          <div class="mt-4" id="loadMoreWrap" style="display:none;text-align:center">
+            <button class="btn btn-ghost" id="loadMore">Показать ещё игры</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/library.js"></script>
+</body>
+</html>
