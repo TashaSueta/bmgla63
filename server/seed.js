@@ -7,6 +7,7 @@ import { db, get, run, all, nowIso } from './db.js';
 import { hashPassword } from './auth.js';
 import * as data from './seed-data.js';
 import { searchBlob } from './search.js';
+import { seedSite } from './site.js';
 
 export const ADMIN_LOGIN = process.env.ADMIN_LOGIN || 'admin';
 export const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'mgla-admin-2025';
@@ -145,6 +146,7 @@ export function seed({ force = false } = {}) {
 if (process.argv[1] && process.argv[1].endsWith('seed.js')) {
   const force = process.argv.includes('--force');
   const done = seed({ force });
+  seedSite();
   console.log(done
     ? `База наполнена. Администратор: ${ADMIN_LOGIN} / ${ADMIN_PASSWORD}`
     : 'База уже содержит данные. Для перезаписи: npm run seed');

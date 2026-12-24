@@ -1,6 +1,7 @@
-/* Главная страница */
+/* Главная страница: hero, радио и блоки из конструктора сайта */
 (async function () {
   const state = await BM.ready;
+  const site = state?.site || { sections: [], texts: {}, buttons: {} };
 
   /* ---------- погода в hero ---------- */
   BM.weather(document.getElementById('heroCanvas'));
@@ -10,101 +11,191 @@
   const statsEl = document.getElementById('heroStats');
   if (statsEl) {
     statsEl.innerHTML = `
-      <div class="hero-stat"><div class="value">${BM.fmtNum(stats.games || 0)}</div><div class="label">игр в библиотеке</div></div>
-      <div class="hero-stat"><div class="value">${BM.fmtPlays(stats.plays || 0)}</div><div class="label">запусков игр</div></div>
-      <div class="hero-stat"><div class="value">${BM.fmtNum(stats.users || 0)}</div><div class="label">выживших на станции</div></div>
-      <div class="hero-stat"><div class="value">−41 °C</div><div class="label">средняя температура</div></div>`;
+      <div class="hero-stat"><div class="value">${BM.fmtNum(stats.games || 0)}</div><div class="label" data-text="home.stat.games">игр в библиотеке</div></div>
+      <div class="hero-stat"><div class="value">${BM.fmtPlays(stats.plays || 0)}</div><div class="label" data-text="home.stat.plays">запусков игр</div></div>
+      <div class="hero-stat"><div class="value">${BM.fmtNum(stats.users || 0)}</div><div class="label" data-text="home.stat.users">выживших на станции</div></div>
+      <div class="hero-stat"><div class="value">−41 °C</div><div class="label" data-text="home.stat.temp">средняя температура</div></div>`;
   }
 
-  /* ---------- игры ---------- */
-  const grid = (id, games, opts = {}) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    if (!games.length) {
-      el.innerHTML = '<div class="empty-state">Пока нет игр в этой подборке</div>';
-      return;
-    }
-    el.innerHTML = games.map((g) => BM.gameCard(g, opts)).join('');
-  };
+  /* ---------- кнопки первого экрана (из админки) ---------- */
+  const heroActions = document.getElementById('heroActions');
+  const heroButtons = BM.buttons('hero');
+  if (heroActions) {
+    heroActions.innerHTML = heroButtons.length
+      ? heroButtons.map((b) => `<span class="hero-btn-slot">${BM.buttonHTML(b)}</span>`).join('')
+      : '<a class="btn btn-primary btn-lg" href="/library">Играть бесплатно</a>';
+    heroActions.querySelectorAll('.btn').forEach((el) => el.classList.add('btn-lg'));
+  }
 
+  /* ---------- данные для блоков ---------- */
   const loadGames = async (query) => {
     try {
       const data = await BM.api(`/api/games?${query}`);
       return data.games || [];
-    } catch (err) {
+    } catch {
       return [];
     }
   };
 
-  const [popular, fresh, featured, tasha] = await Promise.all([
+  const [popular, fresh, featured] = await Promise.all([
     loadGames('sort=popular&limit=8'),
     loadGames('sort=new&limit=4'),
-    loadGames('section=featured&limit=3'),
-    loadGames('author=' + encodeURIComponent('Таша') + '&limit=2')
+    loadGames('section=featured&limit=3')
   ]);
 
-  grid('popularGrid', popular, {});
-  grid('newGrid', fresh, {});
-  grid('featuredGrid', featured, { big: true });
-  grid('tashaMini', tasha, {});
+  let news = [];
+  try {
+    news = (await BM.api('/api/news?limit=4')).news || [];
+  } catch { news = []; }
+
+  let history = [];
+  if (state?.user) {
+    try {
+      history = (await BM.api('/api/me/library')).history || [];
+    } catch { history = []; }
+  }
 
   /* ---------- рекомендация в hero ---------- */
-  const hero = document.getElementById('heroPlay');
   const heroHint = document.getElementById('heroHint');
   const heroBg = document.getElementById('heroBg');
   const recommended = featured[0] || popular[0];
   if (recommended) {
-    hero.href = `/game/${recommended.slug}`;
-    heroHint.innerHTML = `Рекомендуем сегодня: <a class="link-emerald" href="/game/${encodeURIComponent(recommended.slug)}">${BM.esc(recommended.title)}</a> · ${BM.esc(recommended.genre)} · ★ ${recommended.rating || '—'}`;
-    if (recommended.cover) heroBg.style.backgroundImage = `url('${recommended.cover}')`;
-  } else {
+    const primary = heroActions?.querySelector('.btn');
+    if (primary && primary.getAttribute('href') === '/library') primary.href = `/game/${encodeURIComponent(recommended.slug)}`;
+    if (heroHint) {
+      heroHint.innerHTML = `Рекомендуем сегодня: <a class="link-emerald" href="/game/${encodeURIComponent(recommended.slug)}">${BM.esc(recommended.title)}</a> · ${BM.esc(recommended.genre)} · ★ ${recommended.rating || '—'}`;
+    }
+    if (recommended.cover && heroBg) heroBg.style.backgroundImage = `url('${recommended.cover}')`;
+  } else if (heroHint && !BM.text('home.recommend')) {
     heroHint.textContent = 'Библиотека пока пуста — загляните позже.';
   }
 
-  /* ---------- недавно играли ---------- */
-  if (state?.user) {
-    try {
-      const library = await BM.api('/api/me/library');
-      if (library.history?.length) {
-        const section = document.getElementById('recentSection');
-        const grid = document.getElementById('recentGrid');
-        section.style.display = 'block';
-        grid.innerHTML = library.history.slice(0, 5).map((g) => BM.gameCard(g)).join('');
-      }
-    } catch {}
+  /* ---------- конструктор блоков главной ---------- */
+  const grid = (games, opts = {}) => games.length
+    ? games.map((g) => BM.gameCard(g, opts)).join('')
+    : '<div class="empty-state">Пока нет игр в этой подборке</div>';
+
+  const head = (section) => {
+    if (!section.eyebrow && !section.title && !section.subtitle && !section.linkLabel) return '';
+    return `
+      <div class="section-head">
+        <div class="section-title-wrap">
+          ${section.eyebrow ? `<span class="eyebrow">${BM.esc(section.eyebrow)}</span>` : ''}
+          ${section.title ? `<h2 class="section-title">${BM.esc(section.title)}</h2>` : ''}
+          ${section.subtitle ? `<p class="section-sub">${BM.esc(section.subtitle)}</p>` : ''}
+        </div>
+        ${section.linkLabel && section.linkHref ? `<a class="section-link" href="${BM.esc(section.linkHref)}">${BM.esc(section.linkLabel)}</a>` : ''}
+      </div>`;
+  };
+
+  const COLLECTION_CHIPS = [
+    { label: 'Все игры', href: '/library' },
+    { label: 'Выбор редакции', href: '/library?section=featured' },
+    { label: 'Популярное', href: '/library?section=popular' },
+    { label: 'Быстрые сессии', href: `/library?genre=${encodeURIComponent('Аркады')}` },
+    { label: 'Стратегии на вечер', href: `/library?genre=${encodeURIComponent('Стратегии')}` },
+    { label: 'Головоломки', href: `/library?genre=${encodeURIComponent('Головоломки')}` },
+    { label: 'Мини-игры от Таши', href: `/library?author=${encodeURIComponent('Таша')}` }
+  ];
+
+  const renderers = {
+    recent: (section) => {
+      if (!history.length) return '';
+      return `<section class="section-tight home-block reveal" data-block="recent">
+        <div class="container">
+          <div class="section-head" style="margin-bottom:16px">
+            <div class="section-title-wrap">
+              ${section.eyebrow ? `<span class="eyebrow">${BM.esc(section.eyebrow)}</span>` : ''}
+              <h2 class="section-title" style="font-size:1.35rem">${BM.esc(section.title)}</h2>
+            </div>
+            ${section.linkLabel && section.linkHref ? `<a class="section-link" href="${BM.esc(section.linkHref)}">${BM.esc(section.linkLabel)}</a>` : ''}
+          </div>
+          <div class="game-grid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))">${grid(history.slice(0, 5))}</div>
+        </div>
+      </section>`;
+    },
+    popular: (section) => `<section class="section home-block" data-block="popular">
+        <div class="container">
+          ${head(section)}
+          <div class="game-grid">${grid(popular)}</div>
+        </div>
+      </section>`,
+    collections: (section) => `<section class="section-tight home-block" data-block="collections" style="padding-top:0">
+        <div class="container">
+          ${section.title ? `<div class="chip-row-label">${BM.esc(section.title)}</div>` : ''}
+          <div class="chip-row">
+            ${COLLECTION_CHIPS.map((chip) => `<a class="chip" href="${chip.href}">${BM.esc(chip.label)}</a>`).join('')}
+          </div>
+        </div>
+      </section>`,
+    new: (section) => `<section class="section home-block" data-block="new" style="padding-top:0">
+        <div class="container">
+          ${head(section)}
+          <div class="game-grid">${grid(fresh)}</div>
+        </div>
+      </section>`,
+    featured: (section) => `<section class="section home-block" data-block="featured" style="padding-top:0">
+        <div class="container">
+          ${head(section)}
+          <div class="game-grid cols-3">${grid(featured, { big: true })}</div>
+        </div>
+      </section>`,
+    news: (section) => {
+      if (!news.length) return '';
+      const [first, ...rest] = news;
+      return `<section class="section home-block" data-block="news">
+        <div class="container">
+          ${head(section)}
+          <div class="news-layout">
+            <a class="news-feature reveal" href="${first.url}">
+              ${first.cover ? `<img src="${BM.esc(first.cover)}" alt="">` : ''}
+              <span class="news-tag">${BM.esc(first.tag)}</span>
+              <h3>${BM.esc(first.title)}</h3>
+              <p>${BM.esc(first.excerpt)}</p>
+              <div class="flex gap-2 center mt-2 dim" style="font-size:11.5px">
+                <span>${BM.fmtDate(first.publishedAt)}</span><span>·</span><span>${BM.esc(first.author)}</span>
+              </div>
+            </a>
+            <div class="news-side">
+              ${rest.map((n) => `
+                <a class="news-mini reveal" href="${n.url}">
+                  ${n.cover ? `<img class="news-mini-img" src="${BM.esc(n.cover)}" alt="">` : '<div class="news-mini-img"></div>'}
+                  <div>
+                    <div class="news-mini-title">${BM.esc(n.title)}</div>
+                    <div class="news-mini-meta">${BM.esc(n.tag)} · ${BM.fmtDateShort(n.publishedAt)}</div>
+                  </div>
+                </a>`).join('')}
+            </div>
+          </div>
+        </div>
+      </section>`;
+    }
+  };
+
+  /* свой блок, добавленный в админке (title / subtitle / body) */
+  const customBlock = (section) => `<section class="section home-block" data-block="${BM.esc(section.key)}">
+      <div class="container">
+        ${head(section)}
+        ${section.body ? `<div class="prose-block">${BM.esc(section.body).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('')}</div>` : ''}
+      </div>
+    </section>`;
+
+  let blocks = site.sections.filter((s) => s.kind === 'block' && s.visible);
+  if (!blocks.length && !site.sections.length) {
+    /* страховка для очень старой базы: показываем базовый набор */
+    blocks = [
+      { key: 'popular', eyebrow: 'Сейчас играют', title: 'Популярные игры', subtitle: '', linkHref: '/library?sort=popular', linkLabel: 'Библиотека игр →' },
+      { key: 'new', eyebrow: 'Новинки библиотеки', title: 'Недавно добавленные', subtitle: '', linkHref: '/library?sort=new', linkLabel: 'Все новинки →' },
+      { key: 'news', eyebrow: 'Станция жива', title: 'Новости дня', subtitle: '', linkHref: '/news', linkLabel: 'Все новости →' }
+    ];
   }
 
-  /* ---------- новости ---------- */
-  try {
-    const { news } = await BM.api('/api/news?limit=4');
-    const feature = document.getElementById('newsFeature');
-    const side = document.getElementById('newsSide');
-    if (!news.length) {
-      feature.innerHTML = '<div class="empty-state">Новостей пока нет</div>';
-      side.innerHTML = '';
-    } else {
-      const [first, ...rest] = news;
-      feature.innerHTML = `
-        <a class="news-feature reveal" href="${first.url}">
-          ${first.cover ? `<img src="${BM.esc(first.cover)}" alt="">` : ''}
-          <span class="news-tag">${BM.esc(first.tag)}</span>
-          <h3>${BM.esc(first.title)}</h3>
-          <p>${BM.esc(first.excerpt)}</p>
-          <div class="flex gap-2 center mt-2 dim" style="font-size:11.5px">
-            <span>${BM.fmtDate(first.publishedAt)}</span><span>·</span><span>${BM.esc(first.author)}</span>
-          </div>
-        </a>`;
-      side.innerHTML = rest.map((n) => `
-        <a class="news-mini reveal" href="${n.url}">
-          ${n.cover ? `<img class="news-mini-img" src="${BM.esc(n.cover)}" alt="">` : '<div class="news-mini-img"></div>'}
-          <div>
-            <div class="news-mini-title">${BM.esc(n.title)}</div>
-            <div class="news-mini-meta">${BM.esc(n.tag)} · ${BM.fmtDateShort(n.publishedAt)}</div>
-          </div>
-        </a>`).join('');
-    }
-  } catch (err) {
-    console.warn(err);
+  const container = document.getElementById('homeBlocks');
+  if (container) {
+    container.innerHTML = blocks.map((section) => {
+      const render = renderers[section.key] || customBlock;
+      return render(section);
+    }).join('');
   }
 
   BM.reveal();
@@ -174,7 +265,7 @@
       setPlayingUI(true);
       updateMeta();
       startMetaTimer();
-    } catch (err) {
+    } catch {
       setPlayingUI(false);
       nowEl.textContent = 'Поток недоступен — выберите другую станцию';
       BM.toast('Не удалось включить поток. Возможно, он недоступен в вашей сети.', 'err');
@@ -211,7 +302,7 @@
     } else {
       select.innerHTML = '<option>Станций нет</option>';
     }
-  } catch (err) {
+  } catch {
     select.innerHTML = '<option>Радио недоступно</option>';
   }
 })();

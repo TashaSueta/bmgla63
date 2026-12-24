@@ -169,6 +169,47 @@ CREATE TABLE IF NOT EXISTS settings (
   value TEXT NOT NULL
 );
 
+/* ---------- конструктор сайта ---------- */
+CREATE TABLE IF NOT EXISTS site_sections (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  key        TEXT NOT NULL UNIQUE,
+  kind       TEXT NOT NULL DEFAULT 'nav',  -- nav (меню) | block (блок главной)
+  title      TEXT NOT NULL,
+  subtitle   TEXT NOT NULL DEFAULT '',
+  eyebrow    TEXT NOT NULL DEFAULT '',
+  body       TEXT NOT NULL DEFAULT '',
+  href       TEXT NOT NULL DEFAULT '',
+  link_href  TEXT NOT NULL DEFAULT '',
+  link_label TEXT NOT NULL DEFAULT '',
+  visible    INTEGER NOT NULL DEFAULT 1,
+  in_nav     INTEGER NOT NULL DEFAULT 0,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  builtin    INTEGER NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS site_texts (
+  key        TEXT PRIMARY KEY,
+  label      TEXT NOT NULL,
+  page       TEXT NOT NULL DEFAULT 'Главная',
+  kind       TEXT NOT NULL DEFAULT 'text', -- text | textarea
+  value      TEXT NOT NULL DEFAULT '',
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  builtin    INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS site_buttons (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  slot       TEXT NOT NULL DEFAULT 'hero', -- hero | header
+  label      TEXT NOT NULL,
+  href       TEXT NOT NULL DEFAULT '/',
+  variant    TEXT NOT NULL DEFAULT 'primary',
+  visible    INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  created_at TEXT NOT NULL
+);
+
 CREATE INDEX IF NOT EXISTS idx_games_published ON games(published, sort_order);
 CREATE INDEX IF NOT EXISTS idx_history_user ON history(user_id, played_at);
 CREATE INDEX IF NOT EXISTS idx_news_date ON news(published_at);

@@ -4,6 +4,9 @@ import { HttpError } from './http.js';
 import { saveImage, unpackGame, removeGameDir, removeUpload, COVER_MAX, AVATAR_MAX } from './storage.js';
 import { GENRES, slugify, uniqueSlug, serializeGame, serializeNews, serializeGuide, serializeHero, serializeTeam, serializeRadio } from './models.js';
 import { searchBlob } from './search.js';
+import {
+  readSiteForAdmin, resetSitePart, moveRow, SECTION_KINDS, BUTTON_SLOTS, BUTTON_VARIANTS
+} from './site.js';
 
 const str = (value, field, { min = 0, max = 5000, required = true } = {}) => {
   const out = String(value ?? '').trim();
@@ -46,6 +49,32 @@ function parseControls(value) {
   }
   return [];
 }
+
+const linkUrl = (value, { required = false, field = 'Ссылка' } = {}) => {
+  const out = String(value ?? '').trim();
+  if (!out) {
+    if (required) throw new HttpError(400, `Поле «${field}» обязательно`);
+    return '';
+  }
+  if (out.startsWith('/') || out.startsWith('#') || /^(https?:\/\/|mailto:|tel:)/i.test(out)) {
+    if (out.length > 400) throw new HttpError(400, `Поле «${field}»: максимум 400 символов`);
+    return out;
+  }
+  throw new HttpError(400, `Поле «${field}»: укажите адрес сайта (/library) или полный https://…`);
+};
+
+const siteKey = (base, fallback = 'section') => {
+  let baseSlug = slugify(String(base || '')).slice(0, 40) || fallback;
+  let key = baseSlug;
+  let i = 2;
+  while (get('SELECT id FROM site_sections WHERE key = ?', key)) key = `${baseSlug}-${i++}`;
+  return key;
+};
+
+const nextOrder = (table, column, value) => {
+  const row = get(`SELECT MAX(sort_order) m FROM ${table} WHERE ${column} = ?`, value);
+  return (row?.m || 0) + 10;
+};
 
 export const adminRoutes = [
   { method: 'GET', path: '/api/admin/overview', admin: true, handler: () => {
@@ -477,5 +506,173 @@ export const adminRoutes = [
   /* служебный генератор адреса */
   { method: 'POST', path: '/api/admin/slug', admin: true, handler: (ctx) => ({
     slug: slugify(String(ctx.body.title || ''))
-  })}
+  })},
+  /* ---------- конструктор сайта (разделы, тексты, кнопки) ---------- */
+  { method: 'GET', path: '/api/admin/site', admin: true, handler: () => readSiteForAdmin() },
+
+  { method: 'POST', path: '/api/admin/site/sections', admin: true, handler: (ctx) => {
+    const b = ctx.body;
+    const kind = SECTION_KINDS.includes(b.kind) ? b.kind : 'nav';
+    const title = str(b.title, 'Название', { min: 1, max: 80 });
+    const key = siteKey(b.key || title);
+    const href = kind === 'page' && !String(b.href || '').trim() ? `/p/${key}` : b.href;
+    const orderDefault = kind === 'block'
+      ? nextOrder('site_sections', 'kind', 'block')
+      : (get("SELECT MAX(sort_order) AS m FROM site_sections WHERE kind <> 'block'").m || 0) + 10;
+    run(
+      `INSERT INTO site_sections (key, kind, title, subtitle, eyebrow, body, href, link_href, link_label,
+        visible, in_nav, sort_order, builtin, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
+      key, kind, title,
+      str(b.subtitle, 'Подзаголовок', { required: false, max: 300 }),
+      str(b.eyebrow, 'Надзаголовок', { required: false, max: 80 }),
+      str(b.body, 'Текст', { required: false, max: 4000 }),
+      linkUrl(href, { required: kind === 'nav' }),
+      linkUrl(b.linkHref),
+      str(b.linkLabel, 'Текст ссылки', { required: false, max: 80 }),
+      b.visible === undefined ? 1 : (b.visible ? 1 : 0),
+      b.inNav ? 1 : 0,
+      asInt(b.sortOrder, orderDefault),
+      nowIso(), nowIso()
+    );
+    return { section: readSiteForAdmin().sections.find((s) => s.key === key) };
+  }},
+
+  { method: 'PUT', path: '/api/admin/site/sections/:id', admin: true, handler: (ctx) => {
+    const id = Number(ctx.params.id);
+    const row = get('SELECT * FROM site_sections WHERE id = ?', id);
+    if (!row) throw new HttpError(404, 'Раздел не найден');
+    const b = ctx.body;
+    const kind = SECTION_KINDS.includes(b.kind) ? b.kind : row.kind;
+    const href = kind === 'page' && !String(b.href ?? row.href ?? '').trim() ? `/p/${row.key}` : (b.href ?? row.href);
+    run(
+      `UPDATE site_sections SET kind = ?, title = ?, subtitle = ?, eyebrow = ?, body = ?, href = ?,
+        link_href = ?, link_label = ?, visible = ?, in_nav = ?, sort_order = ?, updated_at = ? WHERE id = ?`,
+      kind,
+      str(b.title ?? row.title, 'Название', { min: 1, max: 80 }),
+      str(b.subtitle ?? row.subtitle, 'Подзаголовок', { required: false, max: 300 }),
+      str(b.eyebrow ?? row.eyebrow, 'Надзаголовок', { required: false, max: 80 }),
+      str(b.body ?? row.body, 'Текст', { required: false, max: 4000 }),
+      linkUrl(href, { required: kind === 'nav' }),
+      b.linkHref === undefined ? row.link_href : linkUrl(b.linkHref),
+      str(b.linkLabel ?? row.link_label, 'Текст ссылки', { required: false, max: 80 }),
+      b.visible === undefined ? row.visible : (b.visible ? 1 : 0),
+      b.inNav === undefined ? row.in_nav : (b.inNav ? 1 : 0),
+      b.sortOrder === undefined ? row.sort_order : asInt(b.sortOrder, row.sort_order),
+      nowIso(), id
+    );
+    return { section: readSiteForAdmin().sections.find((s) => s.id === id) };
+  }},
+
+  { method: 'DELETE', path: '/api/admin/site/sections/:id', admin: true, handler: (ctx) => {
+    run('DELETE FROM site_sections WHERE id = ?', Number(ctx.params.id));
+    return { ok: true };
+  }},
+
+  { method: 'POST', path: '/api/admin/site/sections/:id/move', admin: true, handler: (ctx) => {
+    const moved = moveRow('site_sections', Number(ctx.params.id), ctx.body.direction === 'up' ? 'up' : 'down');
+    if (!moved) throw new HttpError(400, 'Дальше двигать некуда');
+    return readSiteForAdmin();
+  }},
+
+  { method: 'POST', path: '/api/admin/site/texts', admin: true, handler: (ctx) => {
+    const b = ctx.body;
+    const key = String(b.key || '').trim();
+    if (!/^[a-zA-Z0-9._-]{2,60}$/.test(key)) {
+      throw new HttpError(400, 'Ключ текста: 2–60 символов, латиница, цифры, точка, дефис или подчёркивание');
+    }
+    if (get('SELECT key FROM site_texts WHERE key = ?', key)) throw new HttpError(409, 'Текст с таким ключом уже есть');
+    run(
+      'INSERT INTO site_texts (key, label, page, kind, value, sort_order, builtin) VALUES (?, ?, ?, ?, ?, ?, 0)',
+      key,
+      str(b.label, 'Название поля', { min: 2, max: 80 }),
+      str(b.page, 'Раздел', { required: false, max: 40 }) || 'Свои тексты',
+      b.kind === 'textarea' ? 'textarea' : 'text',
+      String(b.value ?? '').slice(0, 4000),
+      nextOrder('site_texts', 'page', b.page || 'Свои тексты')
+    );
+    return { text: readSiteForAdmin().texts.find((t) => t.key === key) };
+  }},
+
+  { method: 'PUT', path: '/api/admin/site/texts', admin: true, handler: (ctx) => {
+    const items = Array.isArray(ctx.body.items) ? ctx.body.items.slice(0, 400) : [];
+    for (const item of items) {
+      if (!item || !item.key) continue;
+      run('UPDATE site_texts SET value = ? WHERE key = ?', String(item.value ?? '').slice(0, 4000), String(item.key));
+    }
+    return { ok: true, site: readSiteForAdmin() };
+  }},
+
+  { method: 'PUT', path: '/api/admin/site/texts/:key', admin: true, handler: (ctx) => {
+    const key = ctx.params.key;
+    const row = get('SELECT * FROM site_texts WHERE key = ?', key);
+    if (!row) throw new HttpError(404, 'Текст не найден');
+    const b = ctx.body;
+    run(
+      'UPDATE site_texts SET label = ?, page = ?, kind = ?, value = ? WHERE key = ?',
+      str(b.label ?? row.label, 'Название поля', { min: 2, max: 80 }),
+      str(b.page ?? row.page, 'Раздел', { required: false, max: 40 }),
+      b.kind === 'textarea' || b.kind === 'text' ? b.kind : row.kind,
+      String(b.value ?? row.value).slice(0, 4000),
+      key
+    );
+    return { text: readSiteForAdmin().texts.find((t) => t.key === key) };
+  }},
+
+  { method: 'DELETE', path: '/api/admin/site/texts/:key', admin: true, handler: (ctx) => {
+    run('DELETE FROM site_texts WHERE key = ?', ctx.params.key);
+    return { ok: true };
+  }},
+
+  { method: 'POST', path: '/api/admin/site/buttons', admin: true, handler: (ctx) => {
+    const b = ctx.body;
+    const slot = BUTTON_SLOTS.includes(b.slot) ? b.slot : 'hero';
+    const res = run(
+      'INSERT INTO site_buttons (slot, label, href, variant, visible, sort_order, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      slot,
+      str(b.label, 'Текст кнопки', { min: 1, max: 60 }),
+      linkUrl(b.href, { required: true, field: 'Ссылка кнопки' }),
+      BUTTON_VARIANTS.includes(b.variant) ? b.variant : 'primary',
+      b.visible === undefined ? 1 : (b.visible ? 1 : 0),
+      asInt(b.sortOrder, nextOrder('site_buttons', 'slot', slot)),
+      nowIso()
+    );
+    return { button: readSiteForAdmin().buttons.find((x) => x.id === Number(res.lastInsertRowid)) };
+  }},
+
+  { method: 'PUT', path: '/api/admin/site/buttons/:id', admin: true, handler: (ctx) => {
+    const id = Number(ctx.params.id);
+    const row = get('SELECT * FROM site_buttons WHERE id = ?', id);
+    if (!row) throw new HttpError(404, 'Кнопка не найдена');
+    const b = ctx.body;
+    run(
+      'UPDATE site_buttons SET slot = ?, label = ?, href = ?, variant = ?, visible = ?, sort_order = ? WHERE id = ?',
+      BUTTON_SLOTS.includes(b.slot) ? b.slot : row.slot,
+      str(b.label ?? row.label, 'Текст кнопки', { min: 1, max: 60 }),
+      b.href === undefined ? row.href : linkUrl(b.href, { required: true, field: 'Ссылка кнопки' }),
+      BUTTON_VARIANTS.includes(b.variant) ? b.variant : row.variant,
+      b.visible === undefined ? row.visible : (b.visible ? 1 : 0),
+      b.sortOrder === undefined ? row.sort_order : asInt(b.sortOrder, row.sort_order),
+      id
+    );
+    return { button: readSiteForAdmin().buttons.find((x) => x.id === id) };
+  }},
+
+  { method: 'DELETE', path: '/api/admin/site/buttons/:id', admin: true, handler: (ctx) => {
+    run('DELETE FROM site_buttons WHERE id = ?', Number(ctx.params.id));
+    return { ok: true };
+  }},
+
+  { method: 'POST', path: '/api/admin/site/buttons/:id/move', admin: true, handler: (ctx) => {
+    const moved = moveRow('site_buttons', Number(ctx.params.id), ctx.body.direction === 'up' ? 'up' : 'down');
+    if (!moved) throw new HttpError(400, 'Дальше двигать некуда');
+    return readSiteForAdmin();
+  }},
+
+  { method: 'POST', path: '/api/admin/site/reset', admin: true, handler: (ctx) => {
+    const target = ['sections', 'texts', 'buttons'].includes(ctx.body.target) ? ctx.body.target : '';
+    if (!target) throw new HttpError(400, 'Укажите, что восстановить: sections, texts или buttons');
+    resetSitePart(target);
+    return readSiteForAdmin();
+  }}
 ];

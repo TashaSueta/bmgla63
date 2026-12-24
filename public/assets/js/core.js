@@ -94,8 +94,58 @@
     }, timeout);
   };
 
-  /* ---------- состояние пользователя ---------- */
-  BM.state = { user: null, genres: [], stats: {} };
+  /* ---------- состояние пользователя и конструктора сайта ---------- */
+  BM.state = { user: null, genres: [], stats: {}, site: { sections: [], texts: {}, buttons: {} } };
+
+  const DEFAULT_NAV = [
+    { href: '/', label: 'Главная' },
+    { href: '/library', label: 'Библиотека игр' },
+    { href: '/news', label: 'Новости' },
+    { href: '/guides', label: 'Гайды и ивенты' },
+    { href: '/heroes', label: 'Герои' },
+    { href: '/administration', label: 'Администрация' },
+    { href: '/contacts', label: 'Контакты' }
+  ];
+
+  BM.text = function (key, fallback = '') {
+    const value = BM.state?.site?.texts?.[key];
+    return value === undefined || value === null ? fallback : value;
+  };
+
+  /* пункты меню из конструктора сайта; базовый список — только если конфигурации нет вовсе */
+  BM.navSections = function () {
+    const all = BM.state?.site?.sections || [];
+    if (!all.length) return DEFAULT_NAV;
+    return all
+      .filter((s) => (s.kind === 'nav' || s.kind === 'page') && s.visible && s.inNav)
+      .map((s) => ({ href: s.href, label: s.title }));
+  };
+
+  BM.buttons = (slot) => (BM.state?.site?.buttons?.[slot] || []).filter((b) => b.visible);
+
+  BM.btnClass = (variant) => ({
+    primary: 'btn-primary',
+    emerald: 'btn-emerald',
+    ember: 'btn-ember',
+    outline: 'btn-outline-ember',
+    ghost: 'btn-ghost'
+  }[variant] || 'btn-primary');
+
+  BM.buttonHTML = (button) =>
+    `<a class="btn ${BM.btnClass(button.variant)}" href="${BM.esc(button.href)}">${BM.esc(button.label)}</a>`;
+
+  /* подстановка редактируемых текстов в разметку: <span data-text="home.lead">…</span> */
+  BM.applyTexts = function (root = document) {
+    const texts = BM.state?.site?.texts || {};
+    root.querySelectorAll('[data-text]').forEach((el) => {
+      const value = texts[el.dataset.text];
+      if (value !== undefined && value !== null) el.textContent = value;
+    });
+    const title = texts['site.title'];
+    const sub = texts['site.sub'];
+    root.querySelectorAll('[data-logo-title]').forEach((el) => { if (title !== undefined) el.textContent = title; });
+    root.querySelectorAll('[data-logo-sub]').forEach((el) => { if (sub !== undefined) el.textContent = sub; });
+  };
   BM.loadState = async function () {
     try {
       const data = await BM.api('/api/bootstrap');
@@ -131,27 +181,21 @@
   </svg>`;
 
   /* ---------- шапка ---------- */
-  const NAV = [
-    { href: '/', label: 'Главная' },
-    { href: '/library', label: 'Библиотека' },
-    { href: '/news', label: 'Новости' },
-    { href: '/guides', label: 'Гайды и ивенты' },
-    { href: '/heroes', label: 'Герои' },
-    { href: '/minigames', label: 'Мини-игры' },
-    { href: '/administration', label: 'Администрация' },
-    { href: '/contacts', label: 'Контакты' }
-  ];
-
   BM.mountHeader = function () {
     const slot = document.getElementById('header-slot');
     if (!slot) return;
     const path = location.pathname.replace(/\/$/, '') || '/';
-    const isActive = (href) => href === '/' ? path === '/' : path.startsWith(href);
+    const isActive = (href) => href === '/' ? path === '/' : path.split('?')[0].startsWith(href);
     const user = BM.state.user;
+    const NAV = BM.navSections();
 
     const navHTML = NAV.map((item) =>
-      `<a class="nav-link ${isActive(item.href) ? 'active' : ''}" href="${item.href}">${item.label}</a>`
+      `<a class="nav-link ${isActive(item.href) ? 'active' : ''}" href="${BM.esc(item.href)}">${BM.esc(item.label)}</a>`
     ).join('');
+
+    const headerButtons = BM.buttons('header')
+      .map((b) => `<a class="btn ${BM.btnClass(b.variant)} btn-sm hide-sm" href="${BM.esc(b.href)}">${BM.esc(b.label)}</a>`)
+      .join('');
 
     const searchForm = (cls) => `
       <form class="search ${cls}" action="/library" method="get" role="search">
@@ -174,13 +218,14 @@
           <a class="logo" href="/" aria-label="Белая мгла — на главную">
             ${BM.logoSVG}
             <span class="logo-text">
-              <span class="logo-title">Белая мгла</span>
-              <span class="logo-sub">выживание</span>
+              <span class="logo-title" data-logo-title>Белая мгла</span>
+              <span class="logo-sub" data-logo-sub>выживание</span>
             </span>
           </a>
           <nav class="nav" aria-label="Основная навигация">${navHTML}</nav>
           <div class="header-actions">
             ${searchForm('desktop-search')}
+            ${headerButtons}
             ${authArea}
             <button class="btn btn-ghost btn-icon menu-toggle" id="menuToggle" aria-label="Меню" aria-expanded="false">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
@@ -194,7 +239,7 @@
           <span class="icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
           <input type="search" name="search" placeholder="Найти игру…" aria-label="Поиск игр">
         </form>
-        ${NAV.map((i) => `<a href="${i.href}">${i.label}<span class="dim">→</span></a>`).join('')}
+        ${NAV.map((i) => `<a href="${BM.esc(i.href)}">${BM.esc(i.label)}<span class="dim">→</span></a>`).join('')}
         ${user
           ? `<a href="/account">Личный кабинет<span class="dim">→</span></a>
              ${user.isAdmin ? '<a href="/admin">Админ-панель<span class="dim">→</span></a>' : ''}
@@ -262,6 +307,18 @@
   BM.mountFooter = function () {
     const slot = document.getElementById('footer-slot');
     if (!slot) return;
+
+    const siteSections = BM.state?.site?.sections || [];
+    const navSections = siteSections.filter((s) => (s.kind === 'nav' || s.kind === 'page') && s.visible);
+    const fallbackNav = DEFAULT_NAV.map((n) => ({ title: n.label, href: n.href }));
+    const all = siteSections.length ? navSections : fallbackNav;
+    const half = Math.ceil(all.length / 2);
+    const linkList = (items) => items.map((item) =>
+      `<a href="${BM.esc(item.href)}">${BM.esc(item.title)}</a>`).join('');
+
+    const year = new Date().getFullYear();
+    const copy = BM.text('footer.copy', '«Белая мгла: Выживание» — игровая платформа и помощь по станции. Все игры запускаются в браузере.').replace('{year}', year);
+
     slot.innerHTML = `
       <footer class="site-footer">
         <div class="container">
@@ -270,29 +327,24 @@
               <a class="logo" href="/">
                 ${BM.logoSVG}
                 <span class="logo-text">
-                  <span class="logo-title">Белая мгла</span>
-                  <span class="logo-sub">выживание</span>
+                  <span class="logo-title" data-logo-title>Белая мгла</span>
+                  <span class="logo-sub" data-logo-sub>выживание</span>
                 </span>
               </a>
-              <p class="footer-about">Платформа браузерных игр вселенной «Белой мглы». Играйте без установки — прямо в браузере, на компьютере и телефоне.</p>
+              <p class="footer-about" data-text="footer.about">Платформа браузерных игр вселенной «Белой мглы». Играйте без установки — прямо в браузере, на компьютере и телефоне.</p>
             </div>
             <div class="footer-col">
-              <h4>Платформа</h4>
-              <a href="/library">Библиотека игр</a>
-              <a href="/minigames">Мини-игры от Таши</a>
-              <a href="/news">Интересные новости</a>
-              <a href="/guides">Гайды и ивенты</a>
+              <h4>Разделы</h4>
+              ${linkList(all.slice(0, half))}
             </div>
             <div class="footer-col">
-              <h4>Сообщество</h4>
-              <a href="/heroes">Герои по поколениям</a>
-              <a href="/administration">Администрация</a>
-              <a href="/contacts">Связаться с нами</a>
+              <h4>Ещё на сайте</h4>
+              ${linkList(all.slice(half))}
               <a href="/account">Личный кабинет</a>
             </div>
             <div class="footer-col">
               <h4>Станция</h4>
-              <p class="footer-about" style="margin-top:0">Температура за бортом: −41 °C<br>Топка работает: 24/7<br>Смена: круглосуточная</p>
+              <p class="footer-about" style="margin-top:0"><span data-text="footer.status1">Температура за бортом: −41 °C</span><br><span data-text="footer.status2">Топка работает: 24/7</span><br><span data-text="footer.status3">Смена: круглосуточная</span></p>
               <div class="footer-socials">
                 <a href="/contacts" aria-label="Telegram"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3L18.8 19c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L7.4 12.3 2.6 10.8c-1-.3-1-1 .2-1.5l17.7-6.8c.9-.3 1.6.2 1.4 1.8z"/></svg></a>
                 <a href="/contacts" aria-label="Discord"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 5.6A17 17 0 0015.3 4l-.3.7c1.4.4 2.6 1 3.7 1.7a12.8 12.8 0 00-11.4 0c1.1-.7 2.4-1.3 3.7-1.7L10.7 4a17 17 0 00-4.2 1.6C4 9.4 3.3 13 3.6 16.5A17 17 0 008.8 19l.7-1.2c-.8-.3-1.5-.7-2.2-1.2l.5-.4a12.6 12.6 0 0010.4 0l.5.4c-.7.5-1.5.9-2.2 1.2l.7 1.2a17 17 0 005.2-2.5c.4-4-.7-7.6-2.9-10.9zM9.4 14.4c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9c1 0 1.7.9 1.7 1.9s-.8 1.9-1.7 1.9zm5.2 0c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9c1 0 1.7.9 1.7 1.9s-.7 1.9-1.7 1.9z"/></svg></a>
@@ -301,11 +353,13 @@
             </div>
           </div>
           <div class="footer-bottom">
-            <span>© ${new Date().getFullYear()} «Белая мгла: Выживание» — игровая платформа. Все игры запускаются в браузере.</span>
+            <span>© ${year} <span data-text="footer.copy">${BM.esc(BM.text('footer.copy', '«Белая мгла: Выживание» — игровая платформа и помощь по станции. Все игры запускаются в браузере.'))}</span></span>
             <span class="flex gap-2"><a href="/administration">Правила</a><a href="/contacts">Поддержка</a><a href="/login">Вход</a></span>
           </div>
         </div>
       </footer>`;
+    const copyEl = slot.querySelector('[data-text="footer.copy"]');
+    if (copyEl) copyEl.textContent = copy;
   };
 
   /* ---------- карточка игры ---------- */
@@ -454,6 +508,7 @@
     await BM.loadState();
     BM.mountHeader();
     BM.mountFooter();
+    BM.applyTexts();
     BM.reveal();
     return BM.state;
   })();

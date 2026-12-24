@@ -9,6 +9,7 @@ import {
 import { nowPlaying } from './radio.js';
 import { saveImage, AVATAR_MAX } from './storage.js';
 import { normalizeSearch } from './search.js';
+import { readSite } from './site.js';
 
 const emailRe = /^[^\s@]+@[^\s@]+\.[a-zA-Zа-яА-Я]{2,}$/;
 const SESSION_COOKIE = 'bm_session';
@@ -51,8 +52,13 @@ export const apiRoutes = [
         users: get('SELECT COUNT(*) c FROM users').c,
         news: get('SELECT COUNT(*) c FROM news WHERE published = 1').c
       };
-      return { user: publicUser(ctx.user), genres: GENRES, stats };
+      return { user: publicUser(ctx.user), genres: GENRES, stats, site: readSite() };
     }
+  },
+
+  {
+    method: 'GET', path: '/api/site',
+    handler: () => readSite()
   },
 
   /* ---------- игры ---------- */

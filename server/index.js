@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 
 import { get, run, ROOT, DB_FILE } from './db.js';
 import { seed, isSeeded, ADMIN_LOGIN, ADMIN_PASSWORD } from './seed.js';
+import { seedSite } from './site.js';
 import { parseCookies, readJson, readMultipart, sendJson, serveFile, safeJoin, HttpError, mimeFor } from './http.js';
 import { userFromToken } from './auth.js';
 import { apiRoutes } from './api.js';
@@ -24,6 +25,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 /* ---------- первичное наполнение базы ---------- */
 const seededNow = seed();
+seedSite();
 if (seededNow) {
   console.log(`[seed] База создана. Администратор: ${ADMIN_LOGIN} / ${ADMIN_PASSWORD}`);
 }
@@ -45,7 +47,6 @@ const PAGE_MAP = {
   '/news': 'news.html',
   '/guides': 'guides.html',
   '/heroes': 'heroes.html',
-  '/minigames': 'minigames.html',
   '/administration': 'administration.html',
   '/contacts': 'contacts.html',
   '/login': 'login.html',
@@ -188,9 +189,26 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    /* мини-игры переехали в общую библиотеку */
+    if (url.pathname === '/minigames') {
+      res.writeHead(302, { Location: `/library?author=${encodeURIComponent('Таша')}` });
+      res.end();
+      return;
+    }
+
     /* страницы с ЧПУ */
     if (PAGE_MAP[url.pathname]) {
       return await servePage(res, req, path.join(PUBLIC_DIR, PAGE_MAP[url.pathname]));
+    }
+    const customPageMatch = /^\/p\/([^/]+)\/?$/.exec(url.pathname);
+    if (customPageMatch) {
+      const pageKey = decodeURIComponent(customPageMatch[1]);
+      const exists = get("SELECT id FROM site_sections WHERE kind = 'page' AND key = ? AND visible = 1", pageKey);
+      if (!exists) {
+        await serveFile(res, path.join(PUBLIC_DIR, '404.html'), { req, cache: 'no-store', headers: SECURITY_HEADERS, status: 404 });
+        return;
+      }
+      return await servePage(res, req, path.join(PUBLIC_DIR, 'page.html'));
     }
     const gameMatch = /^\/game\/([^/]+)\/?$/.exec(url.pathname);
     if (gameMatch) return await servePage(res, req, path.join(PUBLIC_DIR, 'game.html'));

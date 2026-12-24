@@ -700,6 +700,311 @@
     });
   }
 
+  /* ================= редактор сайта ================= */
+  let siteCache = null;
+  let siteTab = 'sections';
+  let siteDirty = false;
+
+  const SECTION_KIND_LABEL = { nav: 'пункт меню', page: 'своя страница', block: 'блок главной' };
+  const VARIANT_LABEL = { primary: 'основная', emerald: 'изумрудная', ember: 'огненная', outline: 'контурная', ghost: 'прозрачная' };
+  const SLOT_LABEL = { hero: 'Первый экран главной', header: 'Шапка сайта' };
+
+  async function refreshSiteState() {
+    try {
+      BM.state.site = await api('/api/site');
+      BM.mountHeader();
+      BM.mountFooter();
+      BM.applyTexts();
+    } catch {}
+  }
+
+  async function renderSite() {
+    view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
+    siteCache = await api('/api/admin/site');
+    siteDirty = false;
+
+    view.innerHTML = `
+      <div class="admin-head">
+        <div>
+          <span class="eyebrow">Конструктор</span>
+          <h1 class="section-title mt-1" style="font-size:1.6rem">Редактор сайта</h1>
+          <p class="section-sub mt-1">Разделы меню, блоки главной, тексты и кнопки. Изменения сразу видны на сайте после сохранения.</p>
+        </div>
+        <div class="flex gap-1 wrap">
+          <a class="btn btn-ghost btn-sm" href="/" target="_blank" rel="noopener">Открыть сайт</a>
+        </div>
+      </div>
+      <div class="site-tabs">
+        <button class="site-tab active" data-site-tab="sections">Разделы и блоки</button>
+        <button class="site-tab" data-site-tab="texts">Тексты страниц</button>
+        <button class="site-tab" data-site-tab="buttons">Кнопки</button>
+      </div>
+      <div id="sitePanel"></div>`;
+    drawSite();
+  }
+
+  function drawSite() {
+    view.querySelectorAll('[data-site-tab]').forEach((b) => b.classList.toggle('active', b.dataset.siteTab === siteTab));
+    const panel = document.getElementById('sitePanel');
+    if (!panel || !siteCache) return;
+    if (siteTab === 'texts') { panel.innerHTML = textsPanel(); bindTextInputs(); }
+    else if (siteTab === 'buttons') panel.innerHTML = buttonsPanel();
+    else panel.innerHTML = sectionsPanel();
+  }
+
+  function sectionsPanel() {
+    const nav = siteCache.sections.filter((s) => s.kind !== 'block');
+    const blocks = siteCache.sections.filter((s) => s.kind === 'block');
+
+    const row = (section) => `
+      <div class="site-row ${section.visible ? '' : 'dimmed'}">
+        <div class="sr-main">
+          <div class="sr-title">${esc(section.title)} ${section.visible ? '' : '<span class="badge off">скрыт</span>'}
+            ${section.kind !== 'block' && section.inNav ? '<span class="badge on">в меню</span>' : ''}</div>
+          <div class="sr-meta">${esc(section.kind === 'block' ? section.key : section.href)}${section.builtin ? ' · системный' : ' · свой'}</div>
+        </div>
+        <div class="sr-actions">
+          <button class="btn btn-ghost btn-sm" data-action="section-up" data-id="${section.id}" title="Выше">↑</button>
+          <button class="btn btn-ghost btn-sm" data-action="section-down" data-id="${section.id}" title="Ниже">↓</button>
+          <button class="btn btn-ghost btn-sm" data-action="section-edit" data-id="${section.id}">Изменить</button>
+          <button class="btn btn-ghost btn-sm" data-action="section-toggle" data-id="${section.id}">${section.visible ? 'Скрыть' : 'Показать'}</button>
+          <button class="btn btn-danger btn-sm" data-action="section-delete" data-id="${section.id}">Удалить</button>
+        </div>
+      </div>`;
+
+    return `
+      <div class="site-note">
+        <span>Меню сайта — ссылки в шапке и подвале. Блоки главной можно переименовать, скрыть, поменять местами, удалить или добавить свой текстовый блок.</span>
+      </div>
+      <div class="flex between center wrap gap-2 mb-1">
+        <div class="site-group-title" style="margin:0">Меню и свои страницы (${nav.length})</div>
+        <button class="btn btn-emerald btn-sm" data-action="section-new" data-kind="nav">+ Раздел меню</button>
+        <button class="btn btn-ghost btn-sm" data-action="section-new" data-kind="page">+ Своя страница</button>
+      </div>
+      ${nav.map(row).join('') || '<div class="empty-state">Пунктов меню нет — шапка покажет базовый набор</div>'}
+
+      <div class="flex between center wrap gap-2 mb-1 mt-3">
+        <div class="site-group-title" style="margin:0">Блоки главной (${blocks.length})</div>
+        <button class="btn btn-emerald btn-sm" data-action="section-new" data-kind="block">+ Блок главной</button>
+      </div>
+      ${blocks.map(row).join('') || '<div class="empty-state">Блоков нет — на главной останутся только первый экран и радио</div>'}
+
+      <div class="mt-4">
+        <button class="btn btn-ghost btn-sm" data-action="site-reset" data-target="sections">Восстановить разделы по умолчанию</button>
+      </div>`;
+  }
+
+  function textsPanel() {
+    const groups = {};
+    for (const text of siteCache.texts) {
+      (groups[text.page] = groups[text.page] || []).push(text);
+    }
+    const groupHTML = Object.keys(groups).map((page) => `
+      <div class="site-group-title">${esc(page)}</div>
+      ${groups[page].map((text) => `
+        <div class="text-row">
+          <div>
+            <div class="tr-label">${esc(text.label)}</div>
+            <div class="tr-key">${esc(text.key)}</div>
+            <div class="tr-actions">
+              <button class="btn btn-ghost btn-sm" data-action="text-edit" data-key="${esc(text.key)}" title="Переименовать поле / сменить раздел">Поле</button>
+              <button class="btn btn-danger btn-sm" data-action="text-delete" data-key="${esc(text.key)}">Удалить</button>
+            </div>
+          </div>
+          ${text.kind === 'textarea'
+            ? `<textarea class="textarea" rows="3" data-text-key="${esc(text.key)}">${esc(text.value)}</textarea>`
+            : `<input class="input" data-text-key="${esc(text.key)}" value="${esc(text.value)}">`}
+        </div>`).join('')}`).join('');
+
+    return `
+      <div class="site-note"><span>Здесь редактируются заголовки, описания и подписи страниц. Пустое поле оставит блок без текста.</span></div>
+      <div class="flex between center wrap gap-2 mb-2">
+        <span class="dim" style="font-size:12.5px">${siteCache.texts.length} текстов</span>
+        <button class="btn btn-emerald btn-sm" data-action="text-new">+ Свой текст</button>
+      </div>
+      ${groupHTML}
+      <div class="site-save-bar">
+        <span class="${siteDirty ? 'dirty' : 'dim'}" style="font-size:12.5px">${siteDirty ? 'Есть несохранённые изменения' : 'Все изменения сохранены'}</span>
+        <div class="flex gap-1 wrap">
+          <button class="btn btn-ghost btn-sm" data-action="site-reset" data-target="texts">Сбросить тексты</button>
+          <button class="btn btn-emerald btn-sm" data-action="site-save-texts">Сохранить тексты</button>
+        </div>
+      </div>`;
+  }
+
+  function bindTextInputs() {
+    document.querySelectorAll('[data-text-key]').forEach((el) => {
+      el.addEventListener('input', () => {
+        const item = siteCache.texts.find((t) => t.key === el.dataset.textKey);
+        if (item) item.value = el.value;
+        if (!siteDirty) {
+          siteDirty = true;
+          const bar = document.querySelector('.site-save-bar .dirty, .site-save-bar .dim');
+          if (bar) { bar.className = 'dirty'; bar.textContent = 'Есть несохранённые изменения'; }
+        }
+      });
+    });
+  }
+
+  function buttonsPanel() {
+    const rows = (slot) => {
+      const list = siteCache.buttons.filter((b) => b.slot === slot);
+      return `
+        <div class="flex between center wrap gap-2 mb-1 mt-3">
+          <div class="site-group-title" style="margin:0">${esc(SLOT_LABEL[slot] || slot)} (${list.length})</div>
+          <button class="btn btn-emerald btn-sm" data-action="button-new" data-slot="${slot}">+ Кнопка</button>
+        </div>
+        ${list.map((button) => `
+          <div class="site-row ${button.visible ? '' : 'dimmed'}">
+            <div class="sr-main">
+              <div class="sr-title">${esc(button.label)} <span class="badge ${button.variant === 'primary' ? 'on' : 'warn'}">${esc(VARIANT_LABEL[button.variant] || button.variant)}</span></div>
+              <div class="sr-meta">${esc(button.href)}</div>
+            </div>
+            <div class="sr-actions">
+              <button class="btn btn-ghost btn-sm" data-action="button-up" data-id="${button.id}">↑</button>
+              <button class="btn btn-ghost btn-sm" data-action="button-down" data-id="${button.id}">↓</button>
+              <button class="btn btn-ghost btn-sm" data-action="button-edit" data-id="${button.id}">Изменить</button>
+              <button class="btn btn-ghost btn-sm" data-action="button-toggle" data-id="${button.id}">${button.visible ? 'Скрыть' : 'Показать'}</button>
+              <button class="btn btn-danger btn-sm" data-action="button-delete" data-id="${button.id}">Удалить</button>
+            </div>
+          </div>`).join('') || '<div class="empty-state">Кнопок нет</div>'}`;
+    };
+
+    return `
+      <div class="site-note"><span>Кнопки первого экрана главной и дополнительные кнопки в шапке. Меняйте текст, ссылку, стиль и порядок — или удаляйте.</span></div>
+      ${rows('hero')}
+      ${rows('header')}
+      <div class="mt-4">
+        <button class="btn btn-ghost btn-sm" data-action="site-reset" data-target="buttons">Восстановить кнопки по умолчанию</button>
+      </div>`;
+  }
+
+  function openSectionEditor(section, kindDefault) {
+    const isNav = (section?.kind || kindDefault) !== 'block';
+    openEditor({
+      title: section ? `Раздел: ${section.title}` : (isNav ? 'Новый раздел сайта' : 'Новый блок главной'),
+      values: section || { kind: kindDefault === 'page' ? 'page' : (isNav ? 'nav' : 'block'), visible: true, inNav: isNav },
+      fields: [
+        { name: 'title', label: 'Название', required: true, full: true, maxlength: 80 },
+        { name: 'kind', label: 'Тип', type: 'select', options: [
+          { value: 'nav', label: 'Пункт меню на существующую страницу' },
+          { value: 'page', label: 'Своя страница с текстом' },
+          { value: 'block', label: 'Блок главной страницы' }
+        ] },
+        { name: 'href', label: 'Ссылка', hint: 'Для меню: /library или https://… Для своей страницы оставьте пустым — адрес создастся сам (/p/…)' },
+        { name: 'eyebrow', label: 'Надзаголовок (для блока)', full: true },
+        { name: 'subtitle', label: 'Подзаголовок / описание', type: 'textarea', rows: 2, full: true },
+        { name: 'body', label: 'Текст блока', type: 'textarea', rows: 4, full: true, hint: 'Абзацы разделяйте пустой строкой. Работает для своих блоков.' },
+        { name: 'linkHref', label: 'Ссылка «смотреть все»', hint: 'Для блоков главной' },
+        { name: 'linkLabel', label: 'Текст ссылки', placeholder: 'Все новинки →' },
+        { name: 'sortOrder', label: 'Порядок', type: 'number', hint: 'Меньше — выше; можно двигать стрелками' },
+        { name: 'inNav', label: 'Показывать в меню', type: 'checkbox' },
+        { name: 'visible', label: 'Видно на сайте', type: 'checkbox' }
+      ],
+      submitText: section ? 'Сохранить раздел' : 'Создать раздел',
+      onSubmit: async (v) => {
+        if (section) await api(`/api/admin/site/sections/${section.id}`, { method: 'PUT', body: v });
+        else await api('/api/admin/site/sections', { method: 'POST', body: v });
+        siteCache = await api('/api/admin/site');
+        drawSite();
+        await refreshSiteState();
+        BM.toast(section ? 'Раздел обновлён' : 'Раздел создан');
+      }
+    });
+  }
+
+  function openButtonEditor(button, slotDefault) {
+    openEditor({
+      title: button ? `Кнопка: ${button.label}` : 'Новая кнопка',
+      wide: false,
+      values: button || { slot: slotDefault || 'hero', variant: 'primary', visible: true },
+      fields: [
+        { name: 'label', label: 'Текст кнопки', required: true, full: true, maxlength: 60 },
+        { name: 'href', label: 'Ссылка', required: true, full: true, placeholder: '/library' },
+        { name: 'slot', label: 'Где показывать', type: 'select', options: [
+          { value: 'hero', label: 'Первый экран главной' },
+          { value: 'header', label: 'Шапка сайта' }
+        ] },
+        { name: 'variant', label: 'Стиль', type: 'select', options: [
+          { value: 'primary', label: 'Основная (светлая)' },
+          { value: 'emerald', label: 'Изумрудная' },
+          { value: 'ember', label: 'Огненная' },
+          { value: 'outline', label: 'Контурная' },
+          { value: 'ghost', label: 'Прозрачная' }
+        ] },
+        { name: 'sortOrder', label: 'Порядок', type: 'number' },
+        { name: 'visible', label: 'Видна на сайте', type: 'checkbox' }
+      ],
+      submitText: button ? 'Сохранить кнопку' : 'Создать кнопку',
+      onSubmit: async (v) => {
+        if (button) await api(`/api/admin/site/buttons/${button.id}`, { method: 'PUT', body: v });
+        else await api('/api/admin/site/buttons', { method: 'POST', body: v });
+        siteCache = await api('/api/admin/site');
+        drawSite();
+        await refreshSiteState();
+        BM.toast(button ? 'Кнопка обновлена' : 'Кнопка создана');
+      }
+    });
+  }
+
+  function openTextCreate() {
+    openEditor({
+      title: 'Свой текст',
+      wide: false,
+      values: { page: 'Главная', kind: 'text' },
+      fields: [
+        { name: 'key', label: 'Ключ', required: true, full: true, hint: 'Латиница, цифры, точка: например promo.banner' },
+        { name: 'label', label: 'Название поля', required: true, full: true },
+        { name: 'page', label: 'Раздел', hint: 'Группа в списке' },
+        { name: 'kind', label: 'Тип поля', type: 'select', options: [{ value: 'text', label: 'Строка' }, { value: 'textarea', label: 'Абзац' }] },
+        { name: 'value', label: 'Текст', type: 'textarea', rows: 3, full: true }
+      ],
+      submitText: 'Создать',
+      onSubmit: async (v) => {
+        await api('/api/admin/site/texts', { method: 'POST', body: v });
+        siteCache = await api('/api/admin/site');
+        drawSite();
+        BM.toast('Текст создан');
+      }
+    });
+  }
+
+  function openTextMetaEditor(text) {
+    openEditor({
+      title: `Поле: ${text.label}`,
+      wide: false,
+      values: text,
+      fields: [
+        { name: 'label', label: 'Название поля', required: true, full: true },
+        { name: 'page', label: 'Раздел', hint: 'Группа в списке' },
+        { name: 'kind', label: 'Тип поля', type: 'select', options: [{ value: 'text', label: 'Строка' }, { value: 'textarea', label: 'Абзац' }] },
+        { name: 'value', label: 'Текст', type: 'textarea', rows: 3, full: true }
+      ],
+      onSubmit: async (v) => {
+        await api(`/api/admin/site/texts/${encodeURIComponent(text.key)}`, { method: 'PUT', body: v });
+        siteCache = await api('/api/admin/site');
+        drawSite();
+        BM.toast('Поле обновлено');
+      }
+    });
+  }
+
+  async function saveTexts() {
+    const items = siteCache.texts.map((t) => ({ key: t.key, value: t.value }));
+    await api('/api/admin/site/texts', { method: 'PUT', body: { items } });
+    siteDirty = false;
+    siteCache = await api('/api/admin/site');
+    drawSite();
+    await refreshSiteState();
+    BM.toast('Тексты сохранены — обновите сайт, чтобы увидеть изменения');
+  }
+
+  async function siteMutation(request) {
+    siteCache = await request();
+    drawSite();
+    await refreshSiteState();
+  }
+
   /* ================= сообщения ================= */
   async function renderMessages() {
     view.innerHTML = '<div class="skeleton" style="height:300px"></div>';
@@ -770,6 +1075,7 @@
     nav.querySelectorAll('button').forEach((b) => b.classList.toggle('active', b.dataset.section === name));
     try {
       if (name === 'overview') await renderOverview();
+      if (name === 'site') await renderSite();
       if (name === 'games') await renderGames();
       if (name === 'news') await renderNews();
       if (name === 'guides') await renderGuides();
@@ -796,13 +1102,110 @@
   });
 
   /* ================= делегированные действия ================= */
+  async function handleSiteAction(action, btn) {
+    const id = Number(btn.dataset.id);
+    const section = (siteCache?.sections || []).find((s) => s.id === id);
+    const button = (siteCache?.buttons || []).find((b) => b.id === id);
+    const text = (siteCache?.texts || []).find((t) => t.key === btn.dataset.key);
+
+    switch (action) {
+      case 'section-new': openSectionEditor(null, btn.dataset.kind || 'nav'); return;
+      case 'section-edit': openSectionEditor(section); return;
+      case 'section-up': await siteMutation(async () => { 
+        await api(`/api/admin/site/sections/${id}/move`, { method: 'POST', body: { direction: 'up' } });
+        return api('/api/admin/site');
+      }); return;
+      case 'section-down': await siteMutation(async () => {
+        await api(`/api/admin/site/sections/${id}/move`, { method: 'POST', body: { direction: 'down' } });
+        return api('/api/admin/site');
+      }); return;
+      case 'section-toggle':
+        await siteMutation(async () => {
+          await api(`/api/admin/site/sections/${id}`, { method: 'PUT', body: { visible: !section.visible } });
+          return api('/api/admin/site');
+        });
+        BM.toast(section.visible ? 'Раздел скрыт' : 'Раздел показан');
+        return;
+      case 'section-delete':
+        if (!confirm(`Удалить «${section.title}»? ${section.kind === 'nav' ? 'Пункт исчезнет из меню и подвала.' : 'Блок исчезнет с главной страницы.'}`)) return;
+        await siteMutation(async () => {
+          await api(`/api/admin/site/sections/${id}`, { method: 'DELETE' });
+          return api('/api/admin/site');
+        });
+        BM.toast('Раздел удалён');
+        return;
+
+      case 'button-new': openButtonEditor(null, btn.dataset.slot); return;
+      case 'button-edit': openButtonEditor(button); return;
+      case 'button-up': await siteMutation(async () => {
+        await api(`/api/admin/site/buttons/${id}/move`, { method: 'POST', body: { direction: 'up' } });
+        return api('/api/admin/site');
+      }); return;
+      case 'button-down': await siteMutation(async () => {
+        await api(`/api/admin/site/buttons/${id}/move`, { method: 'POST', body: { direction: 'down' } });
+        return api('/api/admin/site');
+      }); return;
+      case 'button-toggle':
+        await siteMutation(async () => {
+          await api(`/api/admin/site/buttons/${id}`, { method: 'PUT', body: { visible: !button.visible } });
+          return api('/api/admin/site');
+        });
+        BM.toast(button.visible ? 'Кнопка скрыта' : 'Кнопка показана');
+        return;
+      case 'button-delete':
+        if (!confirm(`Удалить кнопку «${button.label}»?`)) return;
+        await siteMutation(async () => {
+          await api(`/api/admin/site/buttons/${id}`, { method: 'DELETE' });
+          return api('/api/admin/site');
+        });
+        BM.toast('Кнопка удалена');
+        return;
+
+      case 'text-new': openTextCreate(); return;
+      case 'text-edit': openTextMetaEditor(text); return;
+      case 'text-delete':
+        if (!confirm(`Удалить текст «${text.label}»? На сайте вернётся значение по умолчанию.`)) return;
+        await siteMutation(async () => {
+          await api(`/api/admin/site/texts/${encodeURIComponent(text.key)}`, { method: 'DELETE' });
+          return api('/api/admin/site');
+        });
+        BM.toast('Текст удалён');
+        return;
+      case 'site-save-texts': await saveTexts(); return;
+      case 'site-reset': {
+        const target = btn.dataset.target;
+        const names = { sections: 'разделы', texts: 'тексты', buttons: 'кнопки' };
+        if (!confirm(`Восстановить ${names[target]} по умолчанию? Ваши изменения в этой части будут потеряны.`)) return;
+        await siteMutation(async () => {
+          await api('/api/admin/site/reset', { method: 'POST', body: { target } });
+          return api('/api/admin/site');
+        });
+        BM.toast('Значения по умолчанию восстановлены');
+        return;
+      }
+      default: return;
+    }
+  }
+
   view.addEventListener('click', async (e) => {
     const goto = e.target.closest('[data-goto]');
     if (goto) { showSection(goto.dataset.goto); return; }
 
+    const tabBtn = e.target.closest('[data-site-tab]');
+    if (tabBtn) { siteTab = tabBtn.dataset.siteTab; drawSite(); return; }
+
     const btn = e.target.closest('[data-action]');
     if (!btn) return;
     const { action } = btn.dataset;
+
+    if (action.startsWith('section-') || action.startsWith('button-') || action.startsWith('text-') || action.startsWith('site-')) {
+      try {
+        await handleSiteAction(action, btn);
+      } catch (err) {
+        BM.toast(err.message, 'err');
+      }
+      return;
+    }
     const id = Number(btn.dataset.id);
     const game = cache.games.find((g) => g.id === id);
     const newsItem = cache.news.find((n) => n.id === id);

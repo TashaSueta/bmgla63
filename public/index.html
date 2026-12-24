@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Белая мгла: Выживание — игровая платформа</title>
-  <meta name="description" content="Белая мгла: Выживание — платформа браузерных игр: библиотека, мини-игры от Таши, герои по поколениям, новости и гайды. Играйте без установки.">
+  <title>Белая мгла: Выживание — помощь и игровая платформа</title>
+  <meta name="description" content="Белая мгла: Выживание — помощь по станции и платформа браузерных игр: библиотека игр и мини-игр, гайды, герои по поколениям, новости и поддержка. Играйте без установки.">
   <meta name="theme-color" content="#070908">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="manifest" href="/manifest.webmanifest">
@@ -25,25 +25,25 @@
       <div class="container">
         <div class="hero-inner">
           <div class="hero-eyebrow">
-            <span>игровая платформа · браузерные игры · бесплатно</span>
+            <span data-text="home.eyebrow">игровая платформа · библиотека игр · помощь</span>
           </div>
-          <h1 class="hero-title">Белая <span class="outline">мгла</span></h1>
-          <div class="hero-script">выживание</div>
-          <p class="hero-lead">
-            Свирепая метель прошлась по планете и оставила после себя руины. Зажгите топку, соберите людей и играйте
-            в истории станции — прямо в браузере, без установки и регистрации.
+          <h1 class="hero-title">
+            <span class="hero-line"><span data-text="home.title1">Белая</span> <span class="outline" data-text="home.title2">мгла</span></span>
+            <span class="hero-script">
+              <span data-text="home.script">выживание</span>
+              <span class="hero-dash" aria-hidden="true">—</span>
+              <span class="hero-help" data-text="home.help">помощь</span>
+            </span>
+          </h1>
+          <p class="hero-lead" data-text="home.lead">
+            Свирепая метель прошлась по планете и оставила после себя руины. Зажгите топку, соберите людей — а мы поможем
+            разобраться: гайды, ответы администрации и игры прямо в браузере, без установки и регистрации.
           </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary btn-lg" id="heroPlay" href="/library">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              Играть бесплатно
-            </a>
-            <a class="btn btn-outline-ember btn-lg" href="/minigames" id="heroEmber">
-              <span class="live-dot" style="background:var(--ember)"></span>
-              Мини-игры от Таши
-            </a>
+          <div class="hero-actions" id="heroActions">
+            <a class="btn btn-primary btn-lg" href="/library">Играть бесплатно</a>
+            <a class="btn btn-ember btn-lg" href="/guides">Помощь и гайды</a>
           </div>
-          <div class="mt-3 dim" style="font-size:12.5px" id="heroHint">Загружаем рекомендацию…</div>
+          <div class="mt-3 dim" style="font-size:12.5px" id="heroHint" data-text="home.recommend">Загружаем рекомендацию…</div>
         </div>
         <div class="hero-temp">
           <div class="value">−41<sup>°</sup>C</div>
@@ -52,10 +52,10 @@
       </div>
       <div class="container">
         <div class="hero-stats" id="heroStats">
-          <div class="hero-stat"><div class="value">—</div><div class="label">игр в библиотеке</div></div>
-          <div class="hero-stat"><div class="value">—</div><div class="label">запусков игр</div></div>
-          <div class="hero-stat"><div class="value">—</div><div class="label">выживших на станции</div></div>
-          <div class="hero-stat"><div class="value">−41 °C</div><div class="label">средняя температура</div></div>
+          <div class="hero-stat"><div class="value">—</div><div class="label" data-text="home.stat.games">игр в библиотеке</div></div>
+          <div class="hero-stat"><div class="value">—</div><div class="label" data-text="home.stat.plays">запусков игр</div></div>
+          <div class="hero-stat"><div class="value">—</div><div class="label" data-text="home.stat.users">выживших на станции</div></div>
+          <div class="hero-stat"><div class="value">−41 °C</div><div class="label" data-text="home.stat.temp">средняя температура</div></div>
         </div>
       </div>
     </section>
@@ -63,7 +63,7 @@
     <!-- ================= РАДИО ================= -->
     <section class="radio-strip" aria-label="Онлайн-радио">
       <div class="container radio-inner">
-        <div class="radio-label"><span class="live-dot"></span> Радио онлайн</div>
+        <div class="radio-label"><span class="live-dot"></span> <span data-text="home.radio.title">Радио онлайн</span></div>
         <button class="radio-play" id="radioPlay" aria-label="Включить радио">
           <svg id="radioPlayIcon" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </button>
@@ -76,119 +76,12 @@
           <option>Загрузка станций…</option>
         </select>
         <input class="radio-volume" id="radioVolume" type="range" min="0" max="100" value="65" aria-label="Громкость">
-        <span class="radio-hint">Поток может не работать в вашей сети — выберите другую станцию</span>
+        <span class="radio-hint" data-text="home.radio.hint">Поток может не работать в вашей сети — выберите другую станцию</span>
       </div>
     </section>
 
-    <!-- ================= НЕДАВНО ИГРАЛИ ================= -->
-    <section class="section-tight" id="recentSection" style="display:none;padding-top:26px">
-      <div class="container">
-        <div class="section-head" style="margin-bottom:16px">
-          <div class="section-title-wrap">
-            <span class="eyebrow">Ваша смена</span>
-            <h2 class="section-title" style="font-size:1.35rem">Недавно играли</h2>
-          </div>
-          <a class="section-link" href="/account#history">Вся история →</a>
-        </div>
-        <div class="game-grid" id="recentGrid" style="grid-template-columns:repeat(auto-fill,minmax(210px,1fr))"></div>
-      </div>
-    </section>
-
-    <!-- ================= ПОПУЛЯРНЫЕ ================= -->
-    <section class="section">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-title-wrap">
-            <span class="eyebrow">Сейчас играют</span>
-            <h2 class="section-title">Популярные игры</h2>
-            <p class="section-sub">Самые запускаемые игры платформы. Все работают в браузере — на компьютере и на телефоне.</p>
-          </div>
-          <a class="section-link" href="/library?sort=popular">Вся библиотека →</a>
-        </div>
-        <div class="game-grid" id="popularGrid">
-          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
-          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= ПОДБОРКИ ================= -->
-    <section class="section-tight" style="padding-top:0">
-      <div class="container">
-        <div class="chip-row" id="collectionsRow">
-          <a class="chip" href="/library">Все игры</a>
-          <a class="chip" href="/library?section=featured">Выбор редакции</a>
-          <a class="chip" href="/library?genre=Аркады">Быстрые сессии</a>
-          <a class="chip" href="/library?genre=Стратегии">Стратегии на вечер</a>
-          <a class="chip" href="/library?genre=Головоломки">Головоломки</a>
-          <a class="chip" href="/library?author=Таша">Мини-игры от Таши</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= НЕДАВНО ДОБАВЛЕННЫЕ ================= -->
-    <section class="section" style="padding-top:0">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-title-wrap">
-            <span class="eyebrow">Новинки библиотеки</span>
-            <h2 class="section-title">Недавно добавленные</h2>
-          </div>
-          <a class="section-link" href="/library?sort=new">Все новинки →</a>
-        </div>
-        <div class="game-grid" id="newGrid"></div>
-      </div>
-    </section>
-
-    <!-- ================= РЕКОМЕНДУЕМ ================= -->
-    <section class="section" style="padding-top:0">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-title-wrap">
-            <span class="eyebrow">Выбор редакции</span>
-            <h2 class="section-title">Рекомендуем</h2>
-            <p class="section-sub">Три игры, с которых стоит начать знакомство со станцией.</p>
-          </div>
-          <a class="section-link" href="/library?section=featured">Все рекомендации →</a>
-        </div>
-        <div class="game-grid cols-3" id="featuredGrid"></div>
-      </div>
-    </section>
-
-    <!-- ================= НОВОСТИ ================= -->
-    <section class="section" id="newsSection">
-      <div class="container">
-        <div class="section-head">
-          <div class="section-title-wrap">
-            <span class="eyebrow">Станция жива</span>
-            <h2 class="section-title">Новости дня</h2>
-          </div>
-          <a class="section-link" href="/news">Все новости →</a>
-        </div>
-        <div class="news-layout">
-          <div id="newsFeature"><div class="skeleton" style="min-height:380px"></div></div>
-          <div class="news-side" id="newsSide"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= МИНИ-ИГРЫ ================= -->
-    <section class="section" style="padding-top:0">
-      <div class="container">
-        <div class="tasha-hero reveal">
-          <div>
-            <span class="eyebrow">Мини-игры</span>
-            <h2 class="section-title mt-1">Маленькие игры от Таши</h2>
-            <p class="section-sub mt-2">
-              Пока взрослые чинят топку, Таша собирает игры из снега и льда. Одна кнопка, тридцать секунд,
-              и полное нежелание останавливаться.
-            </p>
-            <a class="btn btn-ember mt-3" href="/minigames">Смотреть все мини-игры →</a>
-          </div>
-          <div class="game-grid" id="tashaMini" style="grid-template-columns:1fr 1fr;gap:14px"></div>
-        </div>
-      </div>
-    </section>
+    <!-- Блоки главной собираются из конструктора сайта (админ-панель → Сайт) -->
+    <div id="homeBlocks"></div>
   </main>
 
   <div id="footer-slot"></div>
