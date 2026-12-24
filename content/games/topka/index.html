@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Топка: последний уголь — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#050807;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:manipulation}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const SAVE_KEY = 'bm-topka-save';
+
+  const UPGRADES = [
+    { id: 'stoker',  name: 'Кочегар',        desc: '+1 уголь/сек',      base: 25,  rate: 1.55, level: 0, effect: (l) => l * 1 },
+    { id: 'heat',    name: 'Теплообменник',  desc: '+1 к клику',        base: 60,  rate: 1.7,  level: 0, effect: (l) => l },
+    { id: 'vent',    name: 'Вентиляция',     desc: '−20% остывания',    base: 130, rate: 1.8,  level: 0, effect: (l) => l },
+    { id: 'storage', name: 'Угольный склад', desc: '+25% к добыче',     base: 220, rate: 1.9,  level: 0, effect: (l) => l }
+  ];
+
+  const state = {
+    coal: 0, delivered: 0, heat: 55, totalClicks: 0,
+    glow: 0, sparks: [], embers: [], particles: [], snow: [],
+    buttons: [], message: '', messageT: 0, lastSave: 0, flame: 0
+  };
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      const data = JSON.parse(raw);
+      state.coal = data.coal || 0;
+      state.delivered = data.delivered || 0;
+      state.heat = data.heat || 55;
+      state.totalClicks = data.totalClicks || 0;
+      UPGRADES.forEach((u, i) => { u.level = (data.upgrades && data.upgrades[i]) || 0; });
+      toast('Прогресс восстановлен. Топка ждала вас.');
+    } catch {}
+  }
+  function save() {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        coal: state.coal, delivered: state.delivered, heat: state.heat,
+        totalClicks: state.totalClicks, upgrades: UPGRADES.map((u) => u.level)
+      }));
+      toast('Прогресс сохранён');
+    } catch { toast('Сохранение недоступно в этом режиме'); }
+  }
+
+  const cost = (u) => Math.round(u.base * Math.pow(u.rate, u.level));
+  const clickPower = () => 1 + UPGRADES[1].effect(UPGRADES[1].level);
+  const perSecond = () => {
+    const base = UPGRADES[0].effect(UPGRADES[0].level);
+    return base * (1 + UPGRADES[3].effect(UPGRADES[3].level) * .25);
+  };
+  const coolRate = () => 2.2 * Math.max(.2, 1 - UPGRADES[2].effect(UPGRADES[2].level) * .2);
+
+  function toast(text) { state.message = text; state.messageT = 2.4; }
+
+  function addCoal(n) {
+    state.coal += n;
+    state.glow = Math.min(1, state.glow + .25);
+    for (let i = 0; i < 6; i++) {
+      state.sparks.push({
+        x: W / 2 + (Math.random() - .5) * 90,
+        y: H * .5 + (Math.random() - .5) * 60,
+        vx: (Math.random() - .5) * 60, vy: -40 - Math.random() * 90,
+        life: .6 + Math.random() * .6, hue: Math.random() > .5 ? 30 : 160
+      });
+    }
+  }
+
+  function clickStove() {
+    addCoal(clickPower());
+    state.totalClicks++;
+    state.heat = Math.min(120, state.heat + 1.4);
+    state.flame = 1;
+  }
+
+  function buy(index) {
+    const u = UPGRADES[index];
+    if (!u) return;
+    const price = cost(u);
+    if (state.coal < price) { toast(`Не хватает угля: нужно ${price}`); return; }
+    state.coal -= price;
+    u.level++;
+    toast(`${u.name} — уровень ${u.level}`);
+  }
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.snow = Array.from({ length: Math.round(W / 26) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.6 + .5, v: 14 + Math.random() * 26
+    }));
+    layout();
+  }
+
+  function layout() {
+    const small = W < 720;
+    const cardW = small ? (W - 46) / 2 : Math.min(240, (W - 80) / 4);
+    const cardH = small ? 82 : 96;
+    const cols = small ? 2 : Math.min(4, Math.floor(W / 260));
+    const totalW = cols * cardW + (cols - 1) * 14;
+    const startX = (W - totalW) / 2;
+    const startY = small ? H - 118 - (Math.ceil(4 / cols) - 1) * (cardH + 12) : H - 128;
+    state.buttons = UPGRADES.map((u, i) => ({
+      x: startX + (i % cols) * (cardW + 14),
+      y: startY + Math.floor(i / cols) * (cardH + 12),
+      w: cardW, h: cardH, index: i
+    }));
+    state.stove = { x: W / 2, y: small ? H * .42 : H * .44, r: Math.min(W, H) * (small ? .17 : .15) };
+  }
+
+  function update(dt) {
+    state.glow = Math.max(0, state.glow - dt * 1.2);
+    state.flame = Math.max(0, state.flame - dt * .8);
+    state.messageT = Math.max(0, state.messageT - dt);
+
+    const pps = perSecond();
+    if (pps > 0) addCoalQuiet(pps * dt);
+
+    // печь тратит уголь, чтобы держать тепло
+    const burn = Math.min(state.coal, 0.55 * dt);
+    state.coal -= burn;
+    state.heat += burn * 26;
+    state.heat -= coolRate() * dt * (state.heat / 100 + .35);
+    state.heat = Math.max(0, state.heat);
+    state.delivered += state.heat * dt * .06;
+
+    if (state.heat < 18 && Math.random() < dt * 1.4) {
+      state.particles.push({ x: W / 2 + (Math.random() - .5) * 120, y: H * .5, vx: (Math.random() - .5) * 20, vy: -30, life: 1.4, text: '−' });
+    }
+
+    for (const arr of [state.sparks, state.particles]) {
+      for (let i = arr.length - 1; i >= 0; i--) {
+        const p = arr[i];
+        p.x += (p.vx || 0) * dt; p.y += (p.vy || 0) * dt;
+        if (p.vy !== undefined) p.vy += (arr === state.sparks ? 30 : 0) * dt;
+        p.life -= dt;
+        if (p.life <= 0) arr.splice(i, 1);
+      }
+    }
+    for (const f of state.snow) { f.y += f.v * dt; if (f.y > H) { f.y = -4; f.x = Math.random() * W; } }
+
+    state.lastSave += dt;
+    if (state.lastSave > 15) { state.lastSave = 0; try { localStorage.setItem(SAVE_KEY, JSON.stringify({ coal: state.coal, delivered: state.delivered, heat: state.heat, totalClicks: state.totalClicks, upgrades: UPGRADES.map((u) => u.level) })); } catch {} }
+  }
+
+  function addCoalQuiet(n) { state.coal += n; }
+
+  function drawStove() {
+    const { x, y, r } = state.stove;
+    const glow = .55 + state.glow * .45 + Math.sin(Date.now() / 220) * .04;
+    const g = ctx.createRadialGradient(x, y, r * .2, x, y, r * 2.6);
+    g.addColorStop(0, `rgba(255,150,60,${.42 * glow})`);
+    g.addColorStop(.5, `rgba(255,110,40,${.14 * glow})`);
+    g.addColorStop(1, 'rgba(255,90,30,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x - r * 2.8, y - r * 2.8, r * 5.6, r * 5.6);
+
+    // корпус
+    ctx.save();
+    ctx.translate(x, y);
+    const bodyW = r * 1.9, bodyH = r * 1.6;
+    ctx.fillStyle = '#101715';
+    ctx.strokeStyle = 'rgba(120,140,132,.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(-bodyW / 2, -bodyH / 2, bodyW, bodyH, 14); ctx.fill(); ctx.stroke();
+    // дверца
+    const doorW = bodyW * .66, doorH = bodyH * .62;
+    ctx.beginPath(); ctx.roundRect(-doorW / 2, -doorH / 2, doorW, doorH, 10);
+    const fireG = ctx.createRadialGradient(0, doorH * .15, 2, 0, doorH * .1, doorW * .7);
+    fireG.addColorStop(0, `rgba(255,230,170,${.95 * glow})`);
+    fireG.addColorStop(.4, `rgba(255,140,50,${.85 * glow})`);
+    fireG.addColorStop(1, 'rgba(120,40,10,.85)');
+    ctx.fillStyle = fireG; ctx.fill();
+
+    // языки пламени
+    for (let i = 0; i < 5; i++) {
+      const t = Date.now() / (280 + i * 40) + i;
+      const fx = (i - 2) * doorW * .14;
+      const fh = doorH * (.32 + Math.sin(t) * .12 + state.flame * .12);
+      ctx.beginPath();
+      ctx.moveTo(fx - 7, doorH * .22);
+      ctx.quadraticCurveTo(fx, doorH * .22 - fh, fx + 7, doorH * .22);
+      ctx.fillStyle = `rgba(255,${190 + Math.sin(t) * 30},110,${.55 * glow})`;
+      ctx.fill();
+    }
+    // ручка
+    ctx.fillStyle = 'rgba(200,210,205,.55)';
+    ctx.beginPath(); ctx.arc(doorW / 2 - 8, 0, 3.4, 0, 7); ctx.fill();
+    // труба
+    ctx.fillStyle = '#0c1210';
+    ctx.fillRect(-14, -bodyH / 2 - r * .55, 28, r * .6);
+    ctx.strokeRect(-14, -bodyH / 2 - r * .55, 28, r * .6);
+    ctx.restore();
+
+    // подпись
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(238,243,240,.85)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText('НАЖМИТЕ ПО ТОПКЕ, ЧТОБЫ ПОДБРОСИТЬ УГОЛЬ', x, y + r * 1.85);
+  }
+
+  function drawButton(b) {
+    const u = UPGRADES[b.index];
+    const price = cost(u);
+    const affordable = state.coal >= price;
+    ctx.save();
+    ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 12);
+    ctx.fillStyle = affordable ? 'rgba(62,224,165,.09)' : 'rgba(255,255,255,.035)';
+    ctx.fill();
+    ctx.strokeStyle = affordable ? 'rgba(62,224,165,.45)' : 'rgba(255,255,255,.1)';
+    ctx.lineWidth = 1; ctx.stroke();
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = u.level ? '#eef3f0' : 'rgba(238,243,240,.9)';
+    ctx.font = '700 12.5px system-ui, sans-serif';
+    ctx.fillText(`${b.index + 1}. ${u.name}`, b.x + 12, b.y + 22);
+    ctx.fillStyle = 'rgba(150,168,160,.9)';
+    ctx.font = '500 10.5px system-ui, sans-serif';
+    ctx.fillText(`ур. ${u.level} · ${u.desc}`, b.x + 12, b.y + 40);
+    ctx.fillStyle = affordable ? '#ffc46b' : 'rgba(180,150,110,.75)';
+    ctx.font = '700 12px system-ui, sans-serif';
+    ctx.fillText(`⛏ ${price} угля`, b.x + 12, b.y + b.h - 12);
+
+    if (u.level > 0) {
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(62,224,165,.85)';
+      ctx.font = '700 10px system-ui, sans-serif';
+      ctx.fillText('АКТИВНО', b.x + b.w - 12, b.y + 22);
+    }
+    ctx.restore();
+  }
+
+  function draw() {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#08100e'); bg.addColorStop(.6, '#070b0a'); bg.addColorStop(1, '#0a0c09');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    for (const f of state.snow) {
+      ctx.globalAlpha = .35;
+      ctx.fillStyle = '#dcefe8';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // HUD
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255,196,107,.95)';
+    ctx.font = '700 22px system-ui, sans-serif';
+    ctx.fillText(`${Math.floor(state.coal)}`, 20, 40);
+    ctx.fillStyle = 'rgba(160,172,166,.9)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('УГОЛЬ', 20, 58);
+    ctx.fillStyle = 'rgba(62,224,165,.95)';
+    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.fillText(`+${perSecond().toFixed(1)}/сек`, 20, 82);
+    ctx.fillText(`клик +${clickPower()}`, 20, 102);
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(238,243,240,.92)';
+    ctx.font = '700 15px system-ui, sans-serif';
+    ctx.fillText(`${Math.floor(state.delivered)}`, W - 20, 40);
+    ctx.fillStyle = 'rgba(160,172,166,.9)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('ТЕПЛА ДОСТАВЛЕНО', W - 20, 58);
+
+    // тепло
+    const barW = Math.min(280, W - 40), barH = 9, barX = 20, barY = 118;
+    ctx.fillStyle = 'rgba(255,255,255,.08)';
+    ctx.beginPath(); ctx.roundRect(barX, barY, barW, barH, 5); ctx.fill();
+    const hg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+    hg.addColorStop(0, '#ff5a1f'); hg.addColorStop(.6, '#ff9a3c'); hg.addColorStop(1, '#ffd28a');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.roundRect(barX, barY, barW * Math.min(1, state.heat / 100), barH, 5); ctx.fill();
+    ctx.fillStyle = 'rgba(200,212,206,.7)';
+    ctx.font = '600 10px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(`ТЕПЛО ${Math.round(state.heat)}%`, barX, barY + 26);
+
+    drawStove();
+
+    for (const b of state.buttons) drawButton(b);
+
+    // искры
+    for (const s of state.sparks) {
+      ctx.globalAlpha = Math.max(0, s.life);
+      ctx.fillStyle = s.hue === 30 ? 'rgba(255,180,90,1)' : 'rgba(90,230,180,1)';
+      ctx.beginPath(); ctx.arc(s.x, s.y, 2.4, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    if (state.messageT > 0) {
+      ctx.globalAlpha = Math.min(1, state.messageT);
+      ctx.textAlign = 'center';
+      ctx.font = '600 13px system-ui, sans-serif';
+      const tw = ctx.measureText(state.message).width + 28;
+      ctx.fillStyle = 'rgba(8,12,10,.92)';
+      ctx.beginPath(); ctx.roundRect(W / 2 - tw / 2, H - 74, tw, 34, 10); ctx.fill();
+      ctx.strokeStyle = 'rgba(62,224,165,.35)'; ctx.stroke();
+      ctx.fillStyle = '#dff8ee';
+      ctx.fillText(state.message, W / 2, H - 52);
+      ctx.globalAlpha = 1;
+    }
+
+    // кнопка сохранения
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(150,168,160,.6)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('S — сохранить прогресс', W - 20, H - 14);
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    const x = e.clientX, y = e.clientY;
+    for (const b of state.buttons) {
+      if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) { buy(b.index); return; }
+    }
+    const st = state.stove;
+    if (Math.hypot(x - st.x, y - st.y) < st.r * 2) { clickStove(); return; }
+    clickStove();
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (['1', '2', '3', '4'].includes(e.key)) buy(Number(e.key) - 1);
+    if (e.key.toLowerCase() === 's') save();
+    if (e.key === ' ') { e.preventDefault(); clickStove(); }
+  });
+  window.addEventListener('resize', resize);
+
+  resize();
+  load();
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.1, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+node_modules/
+data/*.db
+data/*.db-*
+data/uploads/*
+data/games/*
+!data/.gitkeep
+!data/uploads/.gitkeep
+!data/games/.gitkeep
+*.log
+.DS_Store

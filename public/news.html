@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Интересные новости — Белая мгла</title>
+  <meta name="description" content="Новости платформы «Белая мгла: Выживание»: обновления сезонов, турниры, новые игры и технические отчёты.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow">Станция жива</span>
+        <h1 class="mt-1">Интересные новости</h1>
+        <p>Обновления сезонов, турниры, новые игры и заметки с той стороны метели. Всё, что происходит на платформе и вокруг станции 41.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="news-layout mb-4">
+          <div id="newsFeature"><div class="skeleton" style="min-height:380px"></div></div>
+          <div class="news-side" id="newsSide"></div>
+        </div>
+
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Архив</span>
+            <h2 class="section-title">Все материалы</h2>
+          </div>
+          <a class="section-link" href="/guides">Гайды и ивенты →</a>
+        </div>
+        <div class="game-grid" id="newsGrid" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/news.js"></script>
+</body>
+</html>

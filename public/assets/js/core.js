@@ -1,0 +1,462 @@
+/* ============================================================
+   Белая мгла — общее ядро фронтенда
+   ============================================================ */
+(function () {
+  const BM = {};
+
+  /* ---------- утилиты ---------- */
+  BM.esc = (value) => String(value ?? '').replace(/[&<>"']/g, (ch) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+
+  BM.fmtNum = (n) => new Intl.NumberFormat('ru-RU').format(Number(n) || 0);
+
+  BM.fmtPlays = (n) => {
+    const num = Number(n) || 0;
+    if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(1).replace('.', ',')} млн`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace('.', ',').replace(',0', '')} тыс.`;
+    return String(num);
+  };
+
+  BM.fmtDate = (iso, opts) => {
+    if (!iso) return '—';
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return '—';
+    return date.toLocaleDateString('ru-RU', opts || { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+
+  BM.fmtDateShort = (iso) => {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('ru-RU', { day: '2-digit', month: 'short' });
+  };
+
+  BM.relative = (iso) => {
+    if (!iso) return '';
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.round(diff / 60000);
+    if (mins < 1) return 'только что';
+    if (mins < 60) return `${mins} мин назад`;
+    const hours = Math.round(mins / 60);
+    if (hours < 24) return `${hours} ч назад`;
+    const days = Math.round(hours / 24);
+    if (days < 30) return `${days} дн назад`;
+    return BM.fmtDate(iso);
+  };
+
+  BM.initials = (name) => String(name || '?').trim().slice(0, 2).toUpperCase();
+
+  BM.avatarHTML = (user, cls = '') => {
+    if (!user) return '';
+    if (user.avatar) return `<span class="avatar ${cls}"><img src="${BM.esc(user.avatar)}" alt="${BM.esc(user.displayName || user.username)}"></span>`;
+    return `<span class="avatar ${cls}">${BM.esc(BM.initials(user.displayName || user.username))}</span>`;
+  };
+
+  /* ---------- API ---------- */
+  BM.api = async function (path, options = {}) {
+    const opts = { method: options.method || 'GET', headers: {}, credentials: 'same-origin' };
+    if (options.body instanceof FormData) {
+      opts.body = options.body;
+    } else if (options.body !== undefined) {
+      opts.headers['Content-Type'] = 'application/json';
+      opts.body = JSON.stringify(options.body);
+    }
+    const res = await fetch(path, opts);
+    let data = null;
+    const text = await res.text();
+    try { data = text ? JSON.parse(text) : {}; } catch { data = { error: text }; }
+    if (!res.ok) {
+      const err = new Error((data && data.error) || `Ошибка ${res.status}`);
+      err.status = res.status;
+      err.data = data;
+      throw err;
+    }
+    return data;
+  };
+
+  /* ---------- уведомления ---------- */
+  BM.toast = function (message, type = 'ok', timeout = 3800) {
+    let wrap = document.querySelector('.toast-wrap');
+    if (!wrap) {
+      wrap = document.createElement('div');
+      wrap.className = 'toast-wrap';
+      document.body.appendChild(wrap);
+    }
+    const el = document.createElement('div');
+    el.className = `toast ${type}`;
+    el.innerHTML = `<span class="dot"></span><span>${BM.esc(message)}</span>`;
+    wrap.appendChild(el);
+    setTimeout(() => {
+      el.style.transition = 'opacity .3s, transform .3s';
+      el.style.opacity = '0';
+      el.style.transform = 'translateY(8px)';
+      setTimeout(() => el.remove(), 320);
+    }, timeout);
+  };
+
+  /* ---------- состояние пользователя ---------- */
+  BM.state = { user: null, genres: [], stats: {} };
+  BM.loadState = async function () {
+    try {
+      const data = await BM.api('/api/bootstrap');
+      BM.state = data;
+    } catch (err) {
+      console.warn('Не удалось загрузить состояние', err);
+    }
+    return BM.state;
+  };
+
+  BM.requireAuth = async function (redirectTo) {
+    await BM.loadState();
+    if (!BM.state.user) {
+      location.href = `/login?next=${encodeURIComponent(redirectTo || location.pathname + location.search)}`;
+      return null;
+    }
+    return BM.state.user;
+  };
+
+  /* ---------- логотип ---------- */
+  BM.logoSVG = `<svg class="logo-mark" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <path d="M24 3l16.5 9.5v19L24 41 7.5 31.5v-19L24 3z" stroke="url(#lgG)" stroke-width="1.6"/>
+    <path d="M24 14v16M17 18l14 8M31 18l-14 8" stroke="#eef3f0" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>
+    <circle cx="24" cy="24" r="4.4" fill="url(#lgF)"/>
+    <defs>
+      <linearGradient id="lgG" x1="7" y1="3" x2="41" y2="42" gradientUnits="userSpaceOnUse">
+        <stop stop-color="#3ee0a5"/><stop offset="1" stop-color="#ff8a3c" stop-opacity=".7"/>
+      </linearGradient>
+      <radialGradient id="lgF" cx="0" cy="0" r="1" gradientTransform="translate(24 24) rotate(90) scale(5)">
+        <stop stop-color="#ffb066"/><stop offset="1" stop-color="#ff6a1f"/>
+      </radialGradient>
+    </defs>
+  </svg>`;
+
+  /* ---------- шапка ---------- */
+  const NAV = [
+    { href: '/', label: 'Главная' },
+    { href: '/library', label: 'Библиотека' },
+    { href: '/news', label: 'Новости' },
+    { href: '/guides', label: 'Гайды и ивенты' },
+    { href: '/heroes', label: 'Герои' },
+    { href: '/minigames', label: 'Мини-игры' },
+    { href: '/administration', label: 'Администрация' },
+    { href: '/contacts', label: 'Контакты' }
+  ];
+
+  BM.mountHeader = function () {
+    const slot = document.getElementById('header-slot');
+    if (!slot) return;
+    const path = location.pathname.replace(/\/$/, '') || '/';
+    const isActive = (href) => href === '/' ? path === '/' : path.startsWith(href);
+    const user = BM.state.user;
+
+    const navHTML = NAV.map((item) =>
+      `<a class="nav-link ${isActive(item.href) ? 'active' : ''}" href="${item.href}">${item.label}</a>`
+    ).join('');
+
+    const searchForm = (cls) => `
+      <form class="search ${cls}" action="/library" method="get" role="search">
+        <span class="icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+        <input type="search" name="search" placeholder="Найти игру…" aria-label="Поиск игр" autocomplete="off">
+        <kbd>/</kbd>
+      </form>`;
+
+    const authArea = user
+      ? `<button class="user-chip" id="userChip" aria-haspopup="true" aria-expanded="false">
+           ${BM.avatarHTML(user, 'avatar-sm')}
+           <span class="user-chip-name">${BM.esc(user.displayName || user.username)}</span>
+           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
+         </button>`
+      : `<a class="btn btn-ghost btn-sm" href="/login">Войти</a>`;
+
+    slot.innerHTML = `
+      <header class="site-header">
+        <div class="container header-inner">
+          <a class="logo" href="/" aria-label="Белая мгла — на главную">
+            ${BM.logoSVG}
+            <span class="logo-text">
+              <span class="logo-title">Белая мгла</span>
+              <span class="logo-sub">выживание</span>
+            </span>
+          </a>
+          <nav class="nav" aria-label="Основная навигация">${navHTML}</nav>
+          <div class="header-actions">
+            ${searchForm('desktop-search')}
+            ${authArea}
+            <button class="btn btn-ghost btn-icon menu-toggle" id="menuToggle" aria-label="Меню" aria-expanded="false">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="mobile-menu" id="mobileMenu">
+        <form class="search mobile-search" action="/library" method="get" role="search">
+          <span class="icon"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></span>
+          <input type="search" name="search" placeholder="Найти игру…" aria-label="Поиск игр">
+        </form>
+        ${NAV.map((i) => `<a href="${i.href}">${i.label}<span class="dim">→</span></a>`).join('')}
+        ${user
+          ? `<a href="/account">Личный кабинет<span class="dim">→</span></a>
+             ${user.isAdmin ? '<a href="/admin">Админ-панель<span class="dim">→</span></a>' : ''}
+             <button class="btn btn-ghost mt-2" id="logoutMobile" style="width:100%">Выйти</button>`
+          : `<div class="flex gap-1 mt-2"><a class="btn btn-primary" style="flex:1" href="/register">Регистрация</a><a class="btn btn-ghost" style="flex:1" href="/login">Войти</a></div>`}
+      </div>
+
+      ${user ? `
+      <div class="user-menu" id="userMenu">
+        <div class="menu-head">Аккаунт</div>
+        <a href="/account">Профиль и библиотека</a>
+        <a href="/account#favorites">Избранное</a>
+        <a href="/account#history">Недавно играли</a>
+        ${user.isAdmin ? '<div class="divider"></div><div class="menu-head">Владелец</div><a href="/admin">Админ-панель</a>' : ''}
+        <div class="divider"></div>
+        <button id="logoutBtn">Выйти из аккаунта</button>
+      </div>` : ''}
+    `;
+
+    // мобильное меню
+    const menuToggle = document.getElementById('menuToggle');
+    const mobileMenu = document.getElementById('mobileMenu');
+    menuToggle?.addEventListener('click', () => {
+      const open = mobileMenu.classList.toggle('open');
+      menuToggle.setAttribute('aria-expanded', String(open));
+    });
+
+    // меню пользователя
+    const chip = document.getElementById('userChip');
+    const userMenu = document.getElementById('userMenu');
+    chip?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      userMenu.classList.toggle('open');
+      chip.setAttribute('aria-expanded', String(userMenu.classList.contains('open')));
+    });
+    document.addEventListener('click', () => userMenu?.classList.remove('open'));
+
+    const logout = async () => {
+      try {
+        await BM.api('/api/auth/logout', { method: 'POST' });
+        BM.state.user = null;
+        BM.toast('Вы вышли из аккаунта');
+        setTimeout(() => { location.href = '/'; }, 400);
+      } catch (err) {
+        BM.toast(err.message, 'err');
+      }
+    };
+    document.getElementById('logoutBtn')?.addEventListener('click', logout);
+    document.getElementById('logoutMobile')?.addEventListener('click', logout);
+
+    // горячая клавиша поиска
+    document.addEventListener('keydown', (e) => {
+      if (e.key === '/' && !/input|textarea|select/i.test(document.activeElement?.tagName || '')) {
+        e.preventDefault();
+        document.querySelector('.desktop-search input, .mobile-search input')?.focus();
+      }
+      if (e.key === 'Escape') {
+        mobileMenu?.classList.remove('open');
+        userMenu?.classList.remove('open');
+      }
+    });
+  };
+
+  /* ---------- подвал ---------- */
+  BM.mountFooter = function () {
+    const slot = document.getElementById('footer-slot');
+    if (!slot) return;
+    slot.innerHTML = `
+      <footer class="site-footer">
+        <div class="container">
+          <div class="footer-top">
+            <div class="footer-col">
+              <a class="logo" href="/">
+                ${BM.logoSVG}
+                <span class="logo-text">
+                  <span class="logo-title">Белая мгла</span>
+                  <span class="logo-sub">выживание</span>
+                </span>
+              </a>
+              <p class="footer-about">Платформа браузерных игр вселенной «Белой мглы». Играйте без установки — прямо в браузере, на компьютере и телефоне.</p>
+            </div>
+            <div class="footer-col">
+              <h4>Платформа</h4>
+              <a href="/library">Библиотека игр</a>
+              <a href="/minigames">Мини-игры от Таши</a>
+              <a href="/news">Интересные новости</a>
+              <a href="/guides">Гайды и ивенты</a>
+            </div>
+            <div class="footer-col">
+              <h4>Сообщество</h4>
+              <a href="/heroes">Герои по поколениям</a>
+              <a href="/administration">Администрация</a>
+              <a href="/contacts">Связаться с нами</a>
+              <a href="/account">Личный кабинет</a>
+            </div>
+            <div class="footer-col">
+              <h4>Станция</h4>
+              <p class="footer-about" style="margin-top:0">Температура за бортом: −41 °C<br>Топка работает: 24/7<br>Смена: круглосуточная</p>
+              <div class="footer-socials">
+                <a href="/contacts" aria-label="Telegram"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.3L18.8 19c-.2 1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9.1-8.2c.4-.4-.1-.6-.6-.2L7.4 12.3 2.6 10.8c-1-.3-1-1 .2-1.5l17.7-6.8c.9-.3 1.6.2 1.4 1.8z"/></svg></a>
+                <a href="/contacts" aria-label="Discord"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M19.5 5.6A17 17 0 0015.3 4l-.3.7c1.4.4 2.6 1 3.7 1.7a12.8 12.8 0 00-11.4 0c1.1-.7 2.4-1.3 3.7-1.7L10.7 4a17 17 0 00-4.2 1.6C4 9.4 3.3 13 3.6 16.5A17 17 0 008.8 19l.7-1.2c-.8-.3-1.5-.7-2.2-1.2l.5-.4a12.6 12.6 0 0010.4 0l.5.4c-.7.5-1.5.9-2.2 1.2l.7 1.2a17 17 0 005.2-2.5c.4-4-.7-7.6-2.9-10.9zM9.4 14.4c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9c1 0 1.7.9 1.7 1.9s-.8 1.9-1.7 1.9zm5.2 0c-.9 0-1.7-.9-1.7-1.9s.8-1.9 1.7-1.9c1 0 1.7.9 1.7 1.9s-.7 1.9-1.7 1.9z"/></svg></a>
+                <a href="/contacts" aria-label="VK"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M13 16.5c-5.6 0-8.9-3.9-9-10.3h2.8c.1 4.7 2.2 6.7 3.8 7.1V6.2H13v4c1.6-.2 3.3-2 3.9-4h2.8c-.4 2.4-2.1 4.2-3.3 4.9 1.2.6 3.1 2.1 3.8 5.4h-3.1c-.6-1.9-2.1-3.4-4.1-3.5v3.5H13z"/></svg></a>
+              </div>
+            </div>
+          </div>
+          <div class="footer-bottom">
+            <span>© ${new Date().getFullYear()} «Белая мгла: Выживание» — игровая платформа. Все игры запускаются в браузере.</span>
+            <span class="flex gap-2"><a href="/administration">Правила</a><a href="/contacts">Поддержка</a><a href="/login">Вход</a></span>
+          </div>
+        </div>
+      </footer>`;
+  };
+
+  /* ---------- карточка игры ---------- */
+  BM.gameCard = function (game, opts = {}) {
+    if (!game) return '';
+    const cover = game.cover
+      ? `<img src="${BM.esc(game.cover)}" alt="${BM.esc(game.title)}" loading="lazy" onerror="this.style.display='none'">`
+      : `<span class="cover-empty">${BM.esc(BM.initials(game.title))}</span>`;
+    const badge = game.featured
+      ? '<span class="game-badge emerald">Рекомендуем</span>'
+      : game.isNew
+        ? '<span class="game-badge ember">Новинка</span>'
+        : (game.author === 'Таша' ? '<span class="game-badge ember">от Таши</span>' : '');
+    const rating = game.rating
+      ? `<span class="game-rating"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.5 7 .9-5 4.9 1.2 7-6.2-3.4L5.8 21 7 14.3 2 9.4l7-.9L12 2z"/></svg>${game.rating}</span>`
+      : '';
+    const tags = (game.tags || []).slice(0, 3).map((t) => `<span class="tag">${BM.esc(t)}</span>`).join('');
+    return `
+      <a class="game-card ${opts.big ? 'big' : ''} reveal" href="/game/${encodeURIComponent(game.slug)}">
+        <div class="game-cover">
+          ${cover}${badge}${rating}
+          <span class="game-play-hint">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            Играть
+          </span>
+        </div>
+        <div class="game-body">
+          <div class="game-title">${BM.esc(game.title)}</div>
+          <div class="game-desc">${BM.esc(game.shortDesc || '')}</div>
+          <div class="extra">${tags}</div>
+          <div class="game-meta">
+            <span class="genre-chip">${BM.esc(game.genre)}</span>
+            <span>${BM.fmtPlays(game.plays)} запусков</span>
+          </div>
+        </div>
+      </a>`;
+  };
+
+  BM.skeletons = (count, cols) => Array.from({ length: count }, () => '<div class="skeleton"></div>').join('');
+
+  /* ---------- анимация появления ---------- */
+  BM.reveal = function (root = document) {
+    const items = root.querySelectorAll('.reveal:not(.in)');
+    if (!items.length) return;
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('in'));
+      return;
+    }
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('in');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.05 });
+    items.forEach((el, i) => {
+      el.style.transitionDelay = `${Math.min(i % 8, 6) * 45}ms`;
+      io.observe(el);
+    });
+  };
+
+  /* ---------- снег и искры ---------- */
+  BM.weather = function (canvas) {
+    if (!canvas) return () => {};
+    const ctx = canvas.getContext('2d');
+    let width = 0; let height = 0; let raf = 0;
+    let flakes = []; let embers = [];
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    const resize = () => {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width; height = rect.height;
+      canvas.width = width * dpr; canvas.height = height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const target = Math.min(140, Math.round(width / 11));
+      flakes = Array.from({ length: target }, () => ({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r: Math.random() * 1.6 + 0.4,
+        vy: Math.random() * 0.5 + 0.16,
+        vx: Math.random() * 0.35 - 0.12,
+        a: Math.random() * 0.5 + 0.15
+      }));
+      embers = Array.from({ length: Math.min(26, Math.round(width / 55)) }, () => ({
+        x: Math.random() * width,
+        y: height * (0.55 + Math.random() * 0.45),
+        r: Math.random() * 1.7 + 0.6,
+        vy: -(Math.random() * 0.55 + 0.2),
+        vx: Math.random() * 0.3 - 0.15,
+        a: Math.random() * 0.7 + 0.2,
+        hue: Math.random() > 0.4 ? 28 : 160
+      }));
+    };
+
+    const draw = () => {
+      ctx.clearRect(0, 0, width, height);
+      for (const f of flakes) {
+        f.y += f.vy; f.x += f.vx + Math.sin(f.y / 60) * 0.12;
+        if (f.y > height + 4) { f.y = -4; f.x = Math.random() * width; }
+        if (f.x < -4) f.x = width + 4;
+        if (f.x > width + 4) f.x = -4;
+        ctx.beginPath();
+        ctx.fillStyle = `rgba(226, 240, 236, ${f.a})`;
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      for (const e of embers) {
+        e.y += e.vy; e.x += e.vx + Math.sin(e.y / 40) * 0.2;
+        e.a -= 0.0016;
+        if (e.y < -10 || e.a <= 0) {
+          e.y = height + 6; e.x = Math.random() * width; e.a = Math.random() * 0.7 + 0.2;
+        }
+        const grd = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.r * 7);
+        const color = e.hue === 28 ? '255, 138, 60' : '62, 224, 165';
+        grd.addColorStop(0, `rgba(${color}, ${e.a})`);
+        grd.addColorStop(1, `rgba(${color}, 0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r * 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      raf = requestAnimationFrame(draw);
+    };
+
+    resize();
+    if (!reduce) draw();
+    else {
+      // статичный кадр для reduced motion
+      draw(); cancelAnimationFrame(raf);
+    }
+    const onResize = () => { resize(); };
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  };
+
+  BM.param = (name) => new URLSearchParams(location.search).get(name);
+
+  BM.qs = (sel, root = document) => root.querySelector(sel);
+
+  BM.ready = (async () => {
+    await BM.loadState();
+    BM.mountHeader();
+    BM.mountFooter();
+    BM.reveal();
+    return BM.state;
+  })();
+
+  window.BM = BM;
+})();

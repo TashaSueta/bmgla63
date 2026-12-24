@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Снежный рубеж — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#040706;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none;cursor:crosshair}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const state = {
+    running: false, over: false, wave: 1, doorHp: 100, ammo: 8, maxAmmo: 8, reloading: 0,
+    wolves: [], snow: [], score: 0, kills: 0, spawnTimer: 1, cross: { x: 0, y: 0 },
+    shots: [], flash: 0, shake: 0, betweenWaves: 0, best: 0, time: 0
+  };
+  try { state.best = Number(localStorage.getItem('bm-rubezh-best')) || 0; } catch {}
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.cross = { x: W / 2, y: H / 2 };
+    state.snow = Array.from({ length: Math.round(W / 10) }, () => ({
+      x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .5, v: 40 + Math.random() * 120
+    }));
+  }
+
+  function reset() {
+    Object.assign(state, {
+      running: true, over: false, wave: 1, doorHp: 100, ammo: 8, reloading: 0,
+      wolves: [], score: 0, kills: 0, spawnTimer: 1.2, shots: [], flash: 0, shake: 0, time: 0
+    });
+  }
+
+  function spawnWolf() {
+    const wave = state.wave;
+    state.wolves.push({
+      x: 40 + Math.random() * (W - 80),
+      y: -40,
+      r: 20 + Math.random() * 8 + wave * 1.6,
+      speed: 34 + wave * 7 + Math.random() * 22,
+      wobble: Math.random() * 6,
+      hp: wave > 4 && Math.random() < .3 ? 2 : 1,
+      hit: 0
+    });
+  }
+
+  function shoot(x, y) {
+    if (!state.running) return;
+    if (state.reloading > 0) return;
+    if (state.ammo <= 0) { reload(); return; }
+    state.ammo--;
+    state.flash = 1;
+    state.shake = 4;
+    state.shots.push({ x, y, life: .18 });
+    let hitAny = false;
+    for (let i = state.wolves.length - 1; i >= 0; i--) {
+      const w = state.wolves[i];
+      if (Math.hypot(w.x - x, w.y - y) < w.r * 1.15) {
+        w.hp--;
+        w.hit = .2;
+        hitAny = true;
+        if (w.hp <= 0) {
+          state.wolves.splice(i, 1);
+          state.kills++;
+          state.score += 10 + state.wave * 2;
+        }
+        break;
+      }
+    }
+    if (!hitAny) state.score = Math.max(0, state.score - 1);
+    if (state.ammo === 0) reload();
+  }
+
+  function reload() {
+    if (state.reloading > 0) return;
+    state.reloading = 1.15;
+  }
+
+  function gameOver() {
+    state.running = false; state.over = true;
+    state.best = Math.max(state.best, state.score);
+    try { localStorage.setItem('bm-rubezh-best', String(state.best)); } catch {}
+  }
+
+  function update(dt) {
+    state.time += dt;
+    state.flash = Math.max(0, state.flash - dt * 6);
+    state.shake = Math.max(0, state.shake - dt * 30);
+    state.wave = 1 + Math.floor(state.kills / 5);
+
+    if (state.reloading > 0) {
+      state.reloading -= dt;
+      if (state.reloading <= 0) { state.ammo = state.maxAmmo; }
+    }
+
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawnWolf();
+      state.spawnTimer = Math.max(.45, 1.5 - state.wave * .12) * (.7 + Math.random() * .7);
+    }
+
+    const doorY = H - 120;
+    for (let i = state.wolves.length - 1; i >= 0; i--) {
+      const w = state.wolves[i];
+      w.y += w.speed * dt;
+      w.x += Math.sin(state.time * 2 + w.wobble) * 16 * dt;
+      w.hit = Math.max(0, w.hit - dt);
+      if (w.y > doorY) {
+        state.doorHp -= 8 + state.wave * 1.6;
+        state.shake = 10;
+        state.wolves.splice(i, 1);
+        if (state.doorHp <= 0) { state.doorHp = 0; gameOver(); }
+      }
+    }
+
+    for (let i = state.shots.length - 1; i >= 0; i--) {
+      state.shots[i].life -= dt;
+      if (state.shots[i].life <= 0) state.shots.splice(i, 1);
+    }
+    for (const f of state.snow) {
+      f.y += f.v * dt; f.x += Math.sin(f.y / 40) * 10 * dt;
+      if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
+    }
+  }
+
+  function drawWolf(w) {
+    ctx.save();
+    ctx.translate(w.x, w.y);
+    const s = w.r / 22;
+    ctx.scale(s, s);
+    // тень/аура
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 46);
+    g.addColorStop(0, `rgba(255,120,60,${w.hit > 0 ? .5 : .16})`);
+    g.addColorStop(1, 'rgba(255,120,60,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, 46, 0, 7); ctx.fill();
+    // тело
+    ctx.fillStyle = w.hit > 0 ? '#5a2410' : '#171d1b';
+    ctx.strokeStyle = 'rgba(120,140,130,.5)';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(0, 4, 16, 22, 0, 0, 7); ctx.fill(); ctx.stroke();
+    // голова
+    ctx.beginPath(); ctx.moveTo(-10, -14); ctx.lineTo(-4, -30); ctx.lineTo(0, -18);
+    ctx.lineTo(4, -30); ctx.lineTo(10, -14); ctx.closePath();
+    ctx.fillStyle = w.hit > 0 ? '#6b2c14' : '#1d2422'; ctx.fill(); ctx.stroke();
+    // глаза
+    ctx.fillStyle = 'rgba(255,170,90,.95)';
+    ctx.beginPath(); ctx.arc(-4, -20, 1.9, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(4, -20, 1.9, 0, 7); ctx.fill();
+    ctx.restore();
+  }
+
+  function draw() {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#071214'); bg.addColorStop(.45, '#061110'); bg.addColorStop(1, '#080a08');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (state.shake > 0) ctx.translate((Math.random() - .5) * state.shake, (Math.random() - .5) * state.shake);
+
+    // лес
+    ctx.fillStyle = '#050a09';
+    for (let x = -20; x < W + 40; x += 46) {
+      const h = 70 + Math.sin(x * .7) * 26;
+      ctx.beginPath();
+      ctx.moveTo(x, H * .52);
+      ctx.lineTo(x + 20, H * .52 - h);
+      ctx.lineTo(x + 40, H * .52);
+      ctx.closePath(); ctx.fill();
+    }
+
+    // волки
+    for (const w of state.wolves) drawWolf(w);
+
+    // баррикада
+    const doorY = H - 120;
+    ctx.fillStyle = '#0b100e';
+    ctx.fillRect(0, doorY, W, H - doorY);
+    ctx.strokeStyle = 'rgba(255,140,60,.25)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(0, doorY); ctx.lineTo(W, doorY); ctx.stroke();
+    for (let x = 0; x < W; x += 54) {
+      ctx.save();
+      ctx.translate(x + 27, doorY - 16);
+      ctx.rotate((Math.random() - .5) * .04);
+      ctx.fillStyle = '#241b12';
+      ctx.strokeStyle = 'rgba(255,150,70,.35)';
+      ctx.beginPath(); ctx.roundRect(-7, -22, 14, 52, 3); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+    // дверь станции
+    const dg = ctx.createRadialGradient(W / 2, H, 0, W / 2, H, 260);
+    dg.addColorStop(0, 'rgba(255,140,50,.3)'); dg.addColorStop(1, 'rgba(255,140,50,0)');
+    ctx.fillStyle = dg; ctx.fillRect(W / 2 - 260, H - 300, 520, 300);
+
+    // снег
+    for (const f of state.snow) {
+      ctx.globalAlpha = .55;
+      ctx.fillStyle = '#e6f5f0';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // выстрелы
+    for (const s of state.shots) {
+      ctx.globalAlpha = Math.max(0, s.life / .18);
+      const g = ctx.createRadialGradient(s.x, s.y, 0, s.x, s.y, 34);
+      g.addColorStop(0, 'rgba(255,230,180,.9)'); g.addColorStop(1, 'rgba(255,140,60,0)');
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(s.x, s.y, 34, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // прицел
+    if (state.running) {
+      ctx.save();
+      ctx.translate(state.cross.x, state.cross.y);
+      ctx.strokeStyle = 'rgba(62,224,165,.75)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.arc(0, 0, 14, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-22, 0); ctx.lineTo(-6, 0); ctx.moveTo(6, 0); ctx.lineTo(22, 0);
+      ctx.moveTo(0, -22); ctx.lineTo(0, -6); ctx.moveTo(0, 6); ctx.lineTo(0, 22); ctx.stroke();
+      ctx.restore();
+    }
+
+    // HUD
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 16px system-ui, sans-serif';
+    ctx.fillText(`ОЧКИ ${state.score}`, 20, 36);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText(`ВОЛНА ${state.wave} · РЕКОРД ${state.best}`, 20, 55);
+
+    // дверь
+    const bw = Math.min(200, W * .4);
+    ctx.fillStyle = 'rgba(255,255,255,.1)';
+    ctx.beginPath(); ctx.roundRect(20, 72, bw, 7, 4); ctx.fill();
+    ctx.fillStyle = state.doorHp > 40 ? '#3ee0a5' : '#ff6b4a';
+    ctx.beginPath(); ctx.roundRect(20, 72, bw * (state.doorHp / 100), 7, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(200,212,206,.7)';
+    ctx.font = '600 9.5px system-ui, sans-serif';
+    ctx.fillText('ДВЕРЬ СТАНЦИИ', 20, 92);
+
+    // патроны
+    ctx.textAlign = 'right';
+    ctx.font = '700 13px system-ui, sans-serif';
+    if (state.reloading > 0) {
+      ctx.fillStyle = 'rgba(255,196,107,.9)';
+      ctx.fillText('ПЕРЕЗАРЯДКА…', W - 20, 36);
+    } else {
+      for (let i = 0; i < state.maxAmmo; i++) {
+        ctx.fillStyle = i < state.ammo ? 'rgba(255,196,107,.95)' : 'rgba(255,255,255,.12)';
+        ctx.fillRect(W - 20 - (state.maxAmmo - i) * 11, 24, 6, 16);
+      }
+      ctx.fillStyle = 'rgba(160,172,166,.8)';
+      ctx.font = '600 9.5px system-ui, sans-serif';
+      ctx.fillText('ПАТРОНЫ · R — ПЕРЕЗАРЯДКА', W - 20, 55);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(150,168,160,.5)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('Клик / тап — выстрел · R — перезарядка', W / 2, H - 14);
+
+    if (!state.running) overlay();
+  }
+
+  function overlay() {
+    const w = Math.min(450, W - 40), h = 220, x = (W - w) / 2, y = (H - h) / 2;
+    ctx.fillStyle = 'rgba(4,7,6,.92)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,138,60,.35)'; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.fillText(state.over ? 'ДВЕРЬ НЕ ВЫДЕРЖАЛА' : 'СНЕЖНЫЙ РУБЕЖ', W / 2, y + 60);
+    ctx.font = '400 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,212,206,.9)';
+    if (state.over) {
+      ctx.fillText(`Волков отогнано: ${state.kills} · Очки: ${state.score}`, W / 2, y + 100);
+      ctx.fillText(`Рекорд: ${state.best}`, W / 2, y + 124);
+    } else {
+      ctx.fillText('Волки идут каждую ночь. Патронов мало.', W / 2, y + 100);
+      ctx.fillText('Стреляйте точно: промах отнимает очко.', W / 2, y + 124);
+    }
+    ctx.fillStyle = 'rgba(255,196,107,.95)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText(state.over ? 'НАЖМИТЕ — НОВАЯ НОЧЬ' : 'НАЖМИТЕ ИЛИ ПРОБЕЛ — НАЧАТЬ', W / 2, y + h - 30);
+  }
+
+  cv.addEventListener('pointermove', (e) => { state.cross = { x: e.clientX, y: e.clientY }; });
+  cv.addEventListener('pointerdown', (e) => {
+    state.cross = { x: e.clientX, y: e.clientY };
+    if (!state.running) { reset(); return; }
+    shoot(e.clientX, e.clientY);
+  });
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'r') reload();
+    if (k === ' ' || k === 'enter') {
+      e.preventDefault();
+      if (!state.running) reset(); else shoot(state.cross.x, state.cross.y);
+    }
+  });
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    if (state.running) update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

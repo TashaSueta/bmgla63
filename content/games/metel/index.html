@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Метель — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#050807;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const LANES = 3;
+  const state = {
+    running: false, over: false, started: false,
+    lane: 1, laneX: 0, dist: 0, speed: 190, storm: 0.34, sparks: 0,
+    objects: [], flakes: [], dashCd: 0, dashTime: 0, shake: 0,
+    spawnTimer: 0, best: 0
+  };
+  try { state.best = Number(localStorage.getItem('bm-metel-best')) || 0; } catch {}
+
+  const laneY = (i) => H * 0.28 + i * (H * 0.2);
+  const laneHeight = () => H * 0.2;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.laneX = laneY(state.lane);
+    state.flakes = Array.from({ length: Math.round(W / 7) }, () => ({
+      x: Math.random() * W, y: Math.random() * H,
+      r: Math.random() * 1.9 + .5, v: 90 + Math.random() * 240, a: Math.random() * .55 + .2
+    }));
+  }
+
+  function reset() {
+    Object.assign(state, {
+      running: true, over: false, started: true, lane: 1, dist: 0, speed: 190,
+      storm: 0.34, sparks: 0, objects: [], dashCd: 0, dashTime: 0, spawnTimer: .8, shake: 0
+    });
+    state.laneX = laneY(1);
+  }
+
+  function spawn() {
+    const lane = Math.floor(Math.random() * LANES);
+    const isSpark = Math.random() < 0.28;
+    state.objects.push({
+      x: W + 60, lane, type: isSpark ? 'spark' : (Math.random() < .35 ? 'crate' : 'ice'),
+      w: isSpark ? 20 : 42 + Math.random() * 18,
+      h: isSpark ? 20 : 34 + Math.random() * 16,
+      spin: Math.random() * 6
+    });
+  }
+
+  function switchLane(dir) {
+    if (!state.running) return;
+    state.lane = Math.max(0, Math.min(LANES - 1, state.lane + dir));
+  }
+
+  function dash() {
+    if (!state.running || state.dashCd > 0) return;
+    state.dashCd = 4.5;
+    state.dashTime = .45;
+    state.storm = Math.max(0, state.storm - .16);
+    for (let i = 0; i < 24; i++) {
+      state.objects.push({ x: W * .45 + Math.random() * W * .5, lane: Math.floor(Math.random() * 3), type: 'wind', w: 30, h: 3, spin: 0, life: .5 });
+    }
+  }
+
+  function gameOver() {
+    state.running = false; state.over = true;
+    state.best = Math.max(state.best, Math.floor(state.dist));
+    try { localStorage.setItem('bm-metel-best', String(state.best)); } catch {}
+  }
+
+  function update(dt) {
+    state.speed = 190 + Math.min(300, state.dist * .11);
+    state.dist += state.speed * dt * .12;
+
+    const targetY = laneY(state.lane);
+    state.laneX += (targetY - state.laneX) * Math.min(1, dt * 14);
+
+    state.dashCd = Math.max(0, state.dashCd - dt);
+    state.dashTime = Math.max(0, state.dashTime - dt);
+    state.shake = Math.max(0, state.shake - dt * 40);
+
+    // метель подступает
+    state.storm += dt * (0.016 + state.dist * 0.0000045);
+    if (state.storm >= 1) { state.storm = 1; gameOver(); }
+
+    state.spawnTimer -= dt;
+    if (state.spawnTimer <= 0) {
+      spawn();
+      state.spawnTimer = Math.max(.35, .95 - state.dist * .0018) * (.7 + Math.random() * .7);
+    }
+
+    const px = W * .3;
+    for (let i = state.objects.length - 1; i >= 0; i--) {
+      const o = state.objects[i];
+      o.x -= (state.speed + (state.dashTime > 0 ? 260 : 0)) * dt;
+      if (o.type === 'wind') { o.life -= dt; if (o.life <= 0) state.objects.splice(i, 1); continue; }
+      if (o.x < -100) { state.objects.splice(i, 1); continue; }
+
+      const oy = laneY(o.lane);
+      const dy = Math.abs(oy - state.laneX);
+      if (o.x < px + 30 && o.x > px - 40 && dy < laneHeight() * .42) {
+        if (o.type === 'spark') {
+          state.sparks++;
+          state.storm = Math.max(0, state.storm - .055);
+          state.objects.splice(i, 1);
+        } else {
+          state.shake = 16;
+          state.storm = Math.min(1, state.storm + .12);
+          state.objects.splice(i, 1);
+          if (state.storm >= 1) gameOver();
+        }
+      }
+    }
+
+    for (const f of state.flakes) {
+      f.x -= (f.v + state.speed * 1.4) * dt;
+      if (f.x < -6) { f.x = W + 6; f.y = Math.random() * H; }
+    }
+  }
+
+  function draw() {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#0a1418'); bg.addColorStop(.5, '#08100f'); bg.addColorStop(1, '#050807');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    ctx.save();
+    if (state.shake > 0) ctx.translate((Math.random() - .5) * state.shake, (Math.random() - .5) * state.shake);
+
+    // дальние сугробы
+    for (let i = 0; i < LANES; i++) {
+      const y = laneY(i);
+      ctx.fillStyle = i % 2 ? 'rgba(18,30,27,.55)' : 'rgba(14,24,22,.5)';
+      ctx.fillRect(0, y - laneHeight() * .34, W, laneHeight() * .68);
+      ctx.strokeStyle = 'rgba(62,224,165,.07)';
+      ctx.beginPath(); ctx.moveTo(0, y - laneHeight() * .34); ctx.lineTo(W, y - laneHeight() * .34); ctx.stroke();
+    }
+
+    // объекты
+    for (const o of state.objects) {
+      const y = laneY(o.lane);
+      if (o.type === 'wind') {
+        ctx.strokeStyle = `rgba(220,240,235,${Math.max(0, o.life) * .5})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(o.x, y); ctx.lineTo(o.x + 40, y); ctx.stroke();
+        continue;
+      }
+      if (o.type === 'spark') {
+        const g = ctx.createRadialGradient(o.x, y, 0, o.x, y, 26);
+        g.addColorStop(0, 'rgba(62,224,165,.95)'); g.addColorStop(1, 'rgba(62,224,165,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(o.x, y, 26, 0, 7); ctx.fill();
+        ctx.fillStyle = '#d9fff0';
+        ctx.beginPath(); ctx.arc(o.x, y, 5, 0, 7); ctx.fill();
+        continue;
+      }
+      ctx.save();
+      ctx.translate(o.x, y);
+      if (o.type === 'ice') {
+        ctx.beginPath();
+        ctx.moveTo(-o.w / 2, o.h / 2); ctx.lineTo(-o.w * .18, -o.h / 2); ctx.lineTo(o.w * .22, -o.h * .4);
+        ctx.lineTo(o.w / 2, o.h / 2); ctx.closePath();
+        ctx.fillStyle = 'rgba(120,200,225,.22)';
+        ctx.strokeStyle = 'rgba(170,235,255,.7)'; ctx.lineWidth = 1.6;
+        ctx.fill(); ctx.stroke();
+      } else {
+        ctx.fillStyle = '#241d14';
+        ctx.strokeStyle = 'rgba(255,140,60,.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-o.w / 2, -o.h / 2, o.w, o.h, 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,140,60,.25)';
+        ctx.beginPath(); ctx.moveTo(-o.w / 2, -o.h / 6); ctx.lineTo(o.w / 2, -o.h / 6); ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // игрок
+    const px = W * .3, py = state.laneX;
+    ctx.save();
+    ctx.translate(px, py);
+    const bob = Math.sin(Date.now() / 110) * 3;
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.beginPath(); ctx.ellipse(4, 24, 26, 7, 0, 0, 7); ctx.fill();
+    // тело
+    ctx.fillStyle = '#0d1a17';
+    ctx.strokeStyle = 'rgba(62,224,165,.8)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-10, 18); ctx.lineTo(-6, -14 + bob); ctx.lineTo(6, -14 + bob); ctx.lineTo(12, 18); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // голова
+    ctx.beginPath(); ctx.arc(1, -20 + bob, 8, 0, 7);
+    ctx.fillStyle = '#12211d'; ctx.fill(); ctx.stroke();
+    // искра в руке
+    const fg = ctx.createRadialGradient(18, -2 + bob, 0, 18, -2 + bob, 26);
+    fg.addColorStop(0, 'rgba(255,150,60,.9)'); fg.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(18, -2 + bob, 26, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffcf9b'; ctx.beginPath(); ctx.arc(18, -2 + bob, 3.4, 0, 7); ctx.fill();
+    ctx.restore();
+
+    // стена метели слева
+    const wallX = state.storm * W * .55;
+    const wg = ctx.createLinearGradient(0, 0, wallX + 60, 0);
+    wg.addColorStop(0, 'rgba(226,240,236,.92)');
+    wg.addColorStop(.55, 'rgba(210,232,227,.6)');
+    wg.addColorStop(1, 'rgba(200,225,220,0)');
+    ctx.fillStyle = wg;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    for (let y = 0; y <= H; y += 40) {
+      ctx.lineTo(wallX + Math.sin(y / 90 + Date.now() / 500) * 34, y);
+    }
+    ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+
+    // снег
+    for (const f of state.flakes) {
+      ctx.globalAlpha = f.a;
+      ctx.fillStyle = '#e6f5f0';
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+
+    // HUD
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 17px system-ui, sans-serif';
+    ctx.fillText(`${Math.floor(state.dist)} м`, 20, 38);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText(`ИСКРЫ ${state.sparks} · РЕКОРД ${state.best} м`, 20, 56);
+
+    // шкала метели
+    const bw = Math.min(220, W * .42), bx = 20, by = 72;
+    ctx.fillStyle = 'rgba(255,255,255,.1)';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw, 6, 3); ctx.fill();
+    ctx.fillStyle = state.storm > .75 ? '#ff6b4a' : '#9fe8d4';
+    ctx.beginPath(); ctx.roundRect(bx, by, bw * state.storm, 6, 3); ctx.fill();
+
+    // дэш
+    ctx.textAlign = 'right';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillStyle = state.dashCd > 0 ? 'rgba(150,168,160,.6)' : 'rgba(62,224,165,.9)';
+    ctx.fillText(state.dashCd > 0 ? `РЫВОК ${state.dashCd.toFixed(1)}с` : 'РЫВОК ГОТОВ (ПРОБЕЛ)', W - 20, 38);
+
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(150,168,160,.55)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('← → или тап по половине экрана · пробел — рывок', W / 2, H - 16);
+
+    if (!state.running) overlay();
+  }
+
+  function overlay() {
+    const w = Math.min(460, W - 40), h = 220, x = (W - w) / 2, y = (H - h) / 2;
+    ctx.fillStyle = 'rgba(5,9,8,.88)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(62,224,165,.35)'; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 26px system-ui, sans-serif';
+    ctx.fillText(state.over ? 'МЕТЕЛЬ ДОГНАЛА' : 'МЕТЕЛЬ', W / 2, y + 60);
+    ctx.font = '400 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,212,206,.9)';
+    if (state.over) {
+      ctx.fillText(`Пройдено: ${Math.floor(state.dist)} м · Искр: ${state.sparks}`, W / 2, y + 100);
+      ctx.fillText(`Рекорд: ${state.best} м`, W / 2, y + 126);
+    } else {
+      ctx.fillText('Бегите от белой стены.', W / 2, y + 100);
+      ctx.fillText('Собирайте искры — они отбрасывают метель назад.', W / 2, y + 126);
+    }
+    ctx.fillStyle = 'rgba(62,224,165,.95)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText(state.over ? 'НАЖМИТЕ — ПОПРОБОВАТЬ СНОВА' : 'НАЖМИТЕ ИЛИ ПРОБЕЛ — НАЧАТЬ', W / 2, y + h - 30);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') switchLane(-1);
+    if (k === 'arrowright' || k === 'd') switchLane(1);
+    if (k === ' ' || k === 'enter') {
+      e.preventDefault();
+      if (!state.running) reset();
+      else dash();
+    }
+  });
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (!state.running) { reset(); return; }
+    if (e.clientX < W / 2) switchLane(-1); else switchLane(1);
+  });
+
+  let touchStart = null;
+  cv.addEventListener('touchstart', (e) => { touchStart = e.touches[0].clientY; }, { passive: true });
+  cv.addEventListener('touchend', (e) => {
+    if (touchStart === null) return;
+    const dy = e.changedTouches[0].clientY - touchStart;
+    if (Math.abs(dy) > 40) switchLane(dy > 0 ? 1 : -1);
+    touchStart = null;
+  }, { passive: true });
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    if (state.running) update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

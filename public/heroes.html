@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Герои по поколениям — Белая мгла</title>
+  <meta name="description" content="Герои вселенной «Белой мглы» по поколениям: смотрители топки, разведчики, радисты, инженеры и хранители игр.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head">
+      <div class="container">
+        <span class="eyebrow">Люди станции</span>
+        <h1 class="mt-1">Герои по поколениям</h1>
+        <p>Три поколения выживших: те, кто застал первую метель, те, кто вырос в её тени, и те, кто не видел мира без снега.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="gen-tabs" id="genTabs">
+          <button class="gen-tab active" data-gen="">Все поколения</button>
+          <button class="gen-tab" data-gen="I">Поколение I</button>
+          <button class="gen-tab" data-gen="II">Поколение II</button>
+          <button class="gen-tab" data-gen="III">Поколение III</button>
+        </div>
+
+        <div id="genDesktop"></div>
+
+        <div class="hero-grid" id="heroGrid">
+          <div class="skeleton" style="min-height:420px"></div>
+          <div class="skeleton" style="min-height:420px"></div>
+          <div class="skeleton" style="min-height:420px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-tight">
+      <div class="container">
+        <div class="notice emerald">
+          <div>
+            <strong>Как читать досье.</strong> Поколение — это не возраст, а время прихода на станцию. Полоска силы показывает,
+            насколько герой полезен в мороз: тепло, разведка, ремонт или поддержка людей. Данные обновляет администрация
+            через панель управления.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/heroes.js"></script>
+</body>
+</html>

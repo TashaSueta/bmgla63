@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Игра — Белая мгла</title>
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main id="gameRoot">
+    <section class="game-hero">
+      <div class="game-hero-bg" id="heroBg"></div>
+      <div class="game-hero-fade"></div>
+      <div class="container game-hero-inner">
+        <div class="breadcrumbs">
+          <a href="/">Главная</a> <span>/</span> <a href="/library">Библиотека</a> <span>/</span>
+          <span id="crumbTitle" class="muted">Игра</span>
+        </div>
+
+        <div class="game-main">
+          <div>
+            <div class="game-cover-lg" id="coverBox">
+              <div class="skeleton" style="width:100%;height:100%"></div>
+            </div>
+
+            <div class="mt-3" id="actionRow"></div>
+
+            <div class="mt-3">
+              <span class="eyebrow">Об игре</span>
+              <div class="prose mt-2" id="gameDescription">
+                <div class="skeleton" style="height:80px;border-radius:12px"></div>
+              </div>
+            </div>
+
+            <section class="mt-4">
+              <div class="flex between center wrap gap-2 mb-2">
+                <div>
+                  <span class="eyebrow">Скриншоты</span>
+                  <h2 class="section-title" style="font-size:1.3rem;margin-top:6px">Как это выглядит</h2>
+                </div>
+                <button class="btn btn-ghost btn-sm" id="togglePreview">Живое превью</button>
+              </div>
+              <div id="screenshots"></div>
+            </section>
+
+            <section class="mt-4" id="controlsSection">
+              <span class="eyebrow">Управление</span>
+              <div class="controls-table mt-2" id="controlsTable"></div>
+            </section>
+          </div>
+
+          <aside class="game-side">
+            <div class="game-side-card">
+              <div class="flex between center gap-2">
+                <div>
+                  <div class="dim" style="font-size:10.5px;letter-spacing:.18em;text-transform:uppercase">Запуски</div>
+                  <div style="font-family:var(--display);font-size:1.35rem" id="playsValue">—</div>
+                </div>
+                <div style="text-align:right">
+                  <div class="dim" style="font-size:10.5px;letter-spacing:.18em;text-transform:uppercase">Оценка</div>
+                  <div style="font-family:var(--display);font-size:1.35rem" id="ratingValue">—</div>
+                </div>
+              </div>
+              <div class="divider-line" style="margin:16px 0"></div>
+              <div class="meta-list" id="metaList"></div>
+            </div>
+
+            <div class="game-side-card">
+              <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Ваша оценка</div>
+              <div class="rating-stars" id="ratingStars"></div>
+              <div class="dim mt-1" id="ratingHint" style="font-size:12px">Войдите, чтобы оценить игру</div>
+            </div>
+
+            <div class="game-side-card" id="similarCard">
+              <div style="font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Похожие игры</div>
+              <div id="similarList" class="flex" style="flex-direction:column;gap:10px"></div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/game.js"></script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Лабиринт льда — Белая мгла</title>
+<style>
+  html,body{margin:0;height:100%;background:#050807;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#eef3f0}
+  canvas{display:block;width:100vw;height:100vh;touch-action:none}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(() => {
+  const cv = document.getElementById('c');
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1;
+
+  const COLS = 9, ROWS = 9;
+  const state = {
+    level: 1, maxLevel: 9, moves: 0, totalMoves: 0,
+    grid: [], sparks: [], collected: 0, sparkTotal: 0,
+    player: { x: 0, y: 0 }, visual: { x: 0, y: 0 }, exit: { x: 0, y: 0 },
+    sliding: false, target: null, cell: 60, ox: 0, oy: 0,
+    done: false, win: false, flash: 0, trail: []
+  };
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth; H = window.innerHeight;
+    cv.width = Math.floor(W * dpr); cv.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    state.cell = Math.floor(Math.min((W - 40) / COLS, (H - 210) / ROWS));
+    state.ox = (W - state.cell * COLS) / 2;
+    state.oy = 120;
+    state.visual.x = state.player.x; state.visual.y = state.player.y;
+  }
+
+  function inBounds(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
+  const isWall = (x, y) => !inBounds(x, y) || state.grid[y][x] === 1;
+
+  function slideTarget(x, y, dx, dy) {
+    let cx = x, cy = y;
+    while (!isWall(cx + dx, cy + dy)) { cx += dx; cy += dy; }
+    return { x: cx, y: cy };
+  }
+
+  function reachable(from) {
+    const seen = new Set([`${from.x},${from.y}`]);
+    const queue = [from];
+    const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    while (queue.length) {
+      const cur = queue.shift();
+      for (const [dx, dy] of dirs) {
+        const t = slideTarget(cur.x, cur.y, dx, dy);
+        if (t.x === cur.x && t.y === cur.y) continue;
+        const key = `${t.x},${t.y}`;
+        if (!seen.has(key)) { seen.add(key); queue.push(t); }
+      }
+    }
+    return seen;
+  }
+
+  function generate(density) {
+    for (let attempt = 0; attempt < 400; attempt++) {
+      const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      // рамка
+      for (let x = 0; x < COLS; x++) { grid[0][x] = 1; grid[ROWS - 1][x] = 1; }
+      for (let y = 0; y < ROWS; y++) { grid[y][0] = 1; grid[y][COLS - 1] = 1; }
+      for (let y = 1; y < ROWS - 1; y++) {
+        for (let x = 1; x < COLS - 1; x++) {
+          if (Math.random() < density) grid[y][x] = 1;
+        }
+      }
+      const floors = [];
+      for (let y = 1; y < ROWS - 1; y++) for (let x = 1; x < COLS - 1; x++) if (!grid[y][x]) floors.push({ x, y });
+      if (floors.length < 22) continue;
+
+      const start = floors[Math.floor(Math.random() * floors.length)];
+      const seen = reachable(start);
+      if (seen.size < 10) continue;
+      const options = [...seen].filter((k) => k !== `${start.x},${start.y}`)
+        .map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; });
+      if (options.length < 6) continue;
+      const exit = options[Math.floor(Math.random() * options.length)];
+      const sparks = [];
+      const shuffled = options.filter((p) => !(p.x === exit.x && p.y === exit.y)).sort(() => Math.random() - .5);
+      for (const p of shuffled) {
+        if (sparks.length >= 3) break;
+        if (sparks.some((s) => s.x === p.x && s.y === p.y)) continue;
+        sparks.push({ x: p.x, y: p.y, taken: false });
+      }
+      if (sparks.length < 3) continue;
+      if (!reachable(exit)) continue;
+      return { grid, start, exit, sparks };
+    }
+    // страховка
+    const grid = Array.from({ length: ROWS }, (_, y) => Array.from({ length: COLS }, (_, x) => (x === 0 || y === 0 || x === COLS - 1 || y === ROWS - 1 ? 1 : 0)));
+    return { grid, start: { x: 1, y: 1 }, exit: { x: COLS - 2, y: ROWS - 2 }, sparks: [{ x: 3, y: 1, taken: false }, { x: 1, y: 3, taken: false }, { x: 3, y: 3, taken: false }] };
+  }
+
+  function loadLevel(level) {
+    const spec = generate(0.1 + level * 0.028);
+    state.level = level;
+    state.grid = spec.grid;
+    state.player = { ...spec.start };
+    state.exit = { ...spec.exit };
+    state.sparks = spec.sparks;
+    state.collected = 0;
+    state.sparkTotal = spec.sparks.length;
+    state.moves = 0;
+    state.sliding = false;
+    state.target = null;
+    state.done = false;
+    state.trail = [];
+    state.visual.x = state.player.x;
+    state.visual.y = state.player.y;
+  }
+
+  function reset() { state.win = false; loadLevel(1); state.totalMoves = 0; }
+
+  function move(dx, dy) {
+    if (state.done || state.sliding) return;
+    const t = slideTarget(state.player.x, state.player.y, dx, dy);
+    if (t.x === state.player.x && t.y === state.player.y) return;
+    state.sliding = true;
+    state.target = t;
+    state.moves++;
+    state.totalMoves++;
+  }
+
+  function onArrive() {
+    state.player = { ...state.target };
+    state.sliding = false;
+    state.target = null;
+    state.trail.push({ x: state.player.x, y: state.player.y, life: .7 });
+
+    for (const s of state.sparks) {
+      if (!s.taken && s.x === state.player.x && s.y === state.player.y) {
+        s.taken = true;
+        state.collected++;
+        state.flash = 1;
+      }
+    }
+    if (state.player.x === state.exit.x && state.player.y === state.exit.y) {
+      if (state.collected === state.sparkTotal) {
+        if (state.level >= state.maxLevel) { state.done = true; state.win = true; }
+        else { state.done = true; setTimeout(() => loadLevel(state.level + 1), 260); }
+      } else {
+        state.flash = .4;
+      }
+    }
+  }
+
+  function update(dt) {
+    if (state.sliding && state.target) {
+      const speed = 9;
+      state.visual.x += (state.target.x - state.visual.x) * Math.min(1, dt * speed);
+      state.visual.y += (state.target.y - state.visual.y) * Math.min(1, dt * speed);
+      if (Math.hypot(state.target.x - state.visual.x, state.target.y - state.visual.y) < 0.05) {
+        state.visual.x = state.target.x; state.visual.y = state.target.y;
+        onArrive();
+      }
+    }
+    state.flash = Math.max(0, state.flash - dt * 2);
+    for (let i = state.trail.length - 1; i >= 0; i--) {
+      state.trail[i].life -= dt;
+      if (state.trail[i].life <= 0) state.trail.splice(i, 1);
+    }
+  }
+
+  function cellCenter(x, y) {
+    return { cx: state.ox + x * state.cell + state.cell / 2, cy: state.oy + y * state.cell + state.cell / 2 };
+  }
+
+  function draw() {
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#07100f'); bg.addColorStop(1, '#050807');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    // заголовок
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(238,243,240,.95)';
+    ctx.font = '700 18px system-ui, sans-serif';
+    ctx.fillText(`ЛАБИРИНТ ЛЬДА · УРОВЕНЬ ${state.level}`, W / 2, 44);
+    ctx.fillStyle = 'rgba(160,172,166,.85)';
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.fillText(`ИСКРЫ ${state.collected}/${state.sparkTotal} · ХОДОВ ${state.moves}`, W / 2, 64);
+
+    // подсказка
+    ctx.fillStyle = 'rgba(150,168,160,.6)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('Скользите до первой преграды. Соберите все искры и дойдите до выхода.', W / 2, 88);
+
+    // поле
+    ctx.fillStyle = 'rgba(12,26,26,.6)';
+    ctx.beginPath();
+    ctx.roundRect(state.ox - 8, state.oy - 8, state.cell * COLS + 16, state.cell * ROWS + 16, 16);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(62,224,165,.18)';
+    ctx.stroke();
+
+    for (let y = 0; y < ROWS; y++) {
+      for (let x = 0; x < COLS; x++) {
+        const px = state.ox + x * state.cell, py = state.oy + y * state.cell;
+        if (state.grid[y][x] === 1) {
+          ctx.fillStyle = 'rgba(96,140,150,.14)';
+          ctx.beginPath();
+          ctx.roundRect(px + 2, py + 2, state.cell - 4, state.cell - 4, 6);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(150,220,235,.18)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        } else {
+          ctx.fillStyle = 'rgba(255,255,255,.018)';
+          ctx.beginPath();
+          ctx.roundRect(px + 3, py + 3, state.cell - 6, state.cell - 6, 5);
+          ctx.fill();
+        }
+      }
+    }
+
+    // след
+    for (const t of state.trail) {
+      const { cx, cy } = cellCenter(t.x, t.y);
+      ctx.globalAlpha = t.life * .5;
+      ctx.fillStyle = 'rgba(255,150,60,.5)';
+      ctx.beginPath(); ctx.arc(cx, cy, state.cell * .12, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // искры
+    for (const s of state.sparks) {
+      if (s.taken) continue;
+      const { cx, cy } = cellCenter(s.x, s.y);
+      const pulse = 1 + Math.sin(performance.now() / 300 + s.x) * .12;
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, state.cell * .55 * pulse);
+      g.addColorStop(0, 'rgba(62,224,165,.9)'); g.addColorStop(1, 'rgba(62,224,165,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(cx, cy, state.cell * .55 * pulse, 0, 7); ctx.fill();
+      ctx.fillStyle = '#d9fff0';
+      ctx.beginPath(); ctx.arc(cx, cy, state.cell * .11, 0, 7); ctx.fill();
+    }
+
+    // выход
+    const ex = cellCenter(state.exit.x, state.exit.y);
+    const unlocked = state.collected === state.sparkTotal;
+    const eg = ctx.createRadialGradient(ex.cx, ex.cy, 0, ex.cx, ex.cy, state.cell * .7);
+    eg.addColorStop(0, unlocked ? 'rgba(255,150,60,.55)' : 'rgba(255,150,60,.14)');
+    eg.addColorStop(1, 'rgba(255,150,60,0)');
+    ctx.fillStyle = eg;
+    ctx.beginPath(); ctx.arc(ex.cx, ex.cy, state.cell * .7, 0, 7); ctx.fill();
+    ctx.strokeStyle = unlocked ? 'rgba(255,180,110,.95)' : 'rgba(255,180,110,.32)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ex.cx, ex.cy, state.cell * .24, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(ex.cx, ex.cy, state.cell * .1, 0, 7);
+    ctx.fillStyle = unlocked ? 'rgba(255,200,140,.9)' : 'rgba(255,200,140,.3)';
+    ctx.fill();
+
+    // игрок
+    const pv = state.visual;
+    const pc = cellCenter(pv.x, pv.y);
+    const pg = ctx.createRadialGradient(pc.cx, pc.cy, 0, pc.cx, pc.cy, state.cell * .5);
+    pg.addColorStop(0, 'rgba(255,255,255,.85)');
+    pg.addColorStop(.5, 'rgba(62,224,165,.55)');
+    pg.addColorStop(1, 'rgba(62,224,165,0)');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(pc.cx, pc.cy, state.cell * .5, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f6fffb';
+    ctx.beginPath(); ctx.arc(pc.cx, pc.cy, state.cell * .15, 0, 7); ctx.fill();
+
+    if (state.flash > 0) {
+      ctx.fillStyle = `rgba(62,224,165,${state.flash * .07})`;
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // футер
+    ctx.textAlign = 'center';
+    ctx.fillStyle = 'rgba(150,168,160,.55)';
+    ctx.font = '600 10.5px system-ui, sans-serif';
+    ctx.fillText('← ↑ → ↓ / WASD · свайп на телефоне · R — заново', W / 2, H - 18);
+
+    if (state.win) overlay();
+  }
+
+  function overlay() {
+    const w = Math.min(430, W - 40), h = 190, x = (W - w) / 2, y = (H - h) / 2;
+    ctx.fillStyle = 'rgba(5,9,8,.92)';
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, 18); ctx.fill();
+    ctx.strokeStyle = 'rgba(62,224,165,.4)'; ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#fff';
+    ctx.font = '700 24px system-ui, sans-serif';
+    ctx.fillText('ДОРОГА ОТКРЫТА', W / 2, y + 62);
+    ctx.font = '400 14px system-ui, sans-serif';
+    ctx.fillStyle = 'rgba(200,212,206,.9)';
+    ctx.fillText(`Пройдено уровней: ${state.maxLevel}`, W / 2, y + 98);
+    ctx.fillText(`Всего ходов: ${state.totalMoves}`, W / 2, y + 122);
+    ctx.fillStyle = 'rgba(62,224,165,.95)';
+    ctx.font = '700 13px system-ui, sans-serif';
+    ctx.fillText('НАЖМИТЕ — НАЧАТЬ СНАЧАЛА', W / 2, y + h - 28);
+  }
+
+  window.addEventListener('keydown', (e) => {
+    const k = e.key.toLowerCase();
+    if (k === 'arrowleft' || k === 'a') move(-1, 0);
+    else if (k === 'arrowright' || k === 'd') move(1, 0);
+    else if (k === 'arrowup' || k === 'w') move(0, -1);
+    else if (k === 'arrowdown' || k === 's') move(0, 1);
+    else if (k === 'r') reset();
+    if (['arrowleft', 'arrowright', 'arrowup', 'arrowdown', ' '].includes(k)) e.preventDefault();
+  });
+
+  let touchStart = null;
+  cv.addEventListener('touchstart', (e) => { touchStart = { x: e.touches[0].clientX, y: e.touches[0].clientY }; }, { passive: true });
+  cv.addEventListener('touchend', (e) => {
+    if (!touchStart) return;
+    const dx = e.changedTouches[0].clientX - touchStart.x;
+    const dy = e.changedTouches[0].clientY - touchStart.y;
+    touchStart = null;
+    if (Math.abs(dx) < 24 && Math.abs(dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) move(dx > 0 ? 1 : -1, 0);
+    else move(0, dy > 0 ? 1 : -1);
+  }, { passive: true });
+
+  cv.addEventListener('click', () => { if (state.win) reset(); });
+
+  window.addEventListener('resize', () => { resize(); });
+
+  resize();
+  reset();
+
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min(.05, (now - last) / 1000);
+    last = now;
+    update(dt);
+    draw();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

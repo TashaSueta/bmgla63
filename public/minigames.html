@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Мини-игры от Таши — Белая мгла</title>
+  <meta name="description" content="Мини-игры от Таши: снежки, пингвины и другие маленькие игры, сделанные за один вечер. Играйте в браузере без установки.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="section" style="padding-bottom:20px">
+      <div class="container">
+        <div class="tasha-hero reveal">
+          <div>
+            <span class="eyebrow">Раздел Таши</span>
+            <h1 class="mt-1" style="font-size:clamp(1.8rem,4vw,2.9rem)">Мини-игры от Таши</h1>
+            <p class="section-sub mt-2">
+              Таша отвечает на станции за настроение: пока взрослые считают уголь, она собирает маленькие игры из снега,
+              льдин и пингвинов. Каждая запускается одной кнопкой и работает на телефоне.
+            </p>
+            <div class="tasha-signature mt-2">— Таша, хранительница игр</div>
+            <div class="hero-actions mt-3">
+              <a class="btn btn-ember" href="#tashaGames">Играть сейчас</a>
+              <a class="btn btn-ghost" href="/contacts">Предложить идею</a>
+            </div>
+          </div>
+          <div class="game-grid" id="tashaTeaser" style="grid-template-columns:1fr 1fr;gap:14px"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="tashaGames">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Коллекция</span>
+            <h2 class="section-title">Все мини-игры</h2>
+            <p class="section-sub">Маленькие, злые и очень залипательные. Каждая сделана на чистом Canvas без библиотек.</p>
+          </div>
+          <a class="section-link" href="/library?author=Таша">В библиотеке →</a>
+        </div>
+        <div class="game-grid" id="tashaGrid">
+          <div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" style="padding-top:0">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-title-wrap">
+            <span class="eyebrow">Как это сделано</span>
+            <h2 class="section-title">Три правила мини-игры</h2>
+          </div>
+        </div>
+        <div class="rules-grid">
+          <div class="rule-card reveal">
+            <div class="rule-num">01</div>
+            <h3>Одна кнопка</h3>
+            <p>Если в игру нужно объяснять управление дольше десяти секунд — это уже не мини-игра.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">02</div>
+            <h3>Тридцать секунд</h3>
+            <p>Одна сессия — не больше тридцати секунд. Зато «ещё один заход» никто не отменял.</p>
+          </div>
+          <div class="rule-card reveal">
+            <div class="rule-num">03</div>
+            <h3>Телефон в кармане</h3>
+            <p>Сенсорное управление, вертикальная ориентация, крупные цели. Играть можно одной рукой.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/assets/js/core.js"></script>
+  <script src="/assets/js/pages/minigames.js"></script>
+</body>
+</html>
