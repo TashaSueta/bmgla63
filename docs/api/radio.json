@@ -1,0 +1,44 @@
+{
+  "stations": [
+    {
+      "id": 1,
+      "name": "Ретро FM",
+      "genre": "Ретро · 80-е и 90-е",
+      "url": "https://retroserver.streamr.ru:8043/retro256.mp3",
+      "description": "Музыка, которая переживёт любую метель.",
+      "sortOrder": 10
+    },
+    {
+      "id": 2,
+      "name": "Record Deep",
+      "genre": "Deep House",
+      "url": "https://radiorecord.hostingradio.ru/deep96.aacp",
+      "description": "Глубокий хаус для ночных вылазок.",
+      "sortOrder": 20
+    },
+    {
+      "id": 3,
+      "name": "Radio Record",
+      "genre": "Танцевальная",
+      "url": "https://radiorecord.hostingradio.ru/rr96.aacp",
+      "description": "Главная танцевальная станция: club, dance, hits.",
+      "sortOrder": 30
+    },
+    {
+      "id": 4,
+      "name": "Авторадио",
+      "genre": "Поп · Хиты",
+      "url": "https://pub0101.101.ru/stream/air/aac/64/100",
+      "description": "Хиты, которые знают наизусть, и разговоры в прямом эфире.",
+      "sortOrder": 40
+    },
+    {
+      "id": 5,
+      "name": "Радио Шансон (103 FM)",
+      "genre": "Шансон",
+      "url": "https://chanson.hostingradio.ru:8041/chanson128.mp3",
+      "description": "Дорога, гитара и истории — как раз под ночную смену.",
+      "sortOrder": 50
+    }
+  ]
+}

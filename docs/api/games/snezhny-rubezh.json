@@ -1,0 +1,47 @@
+{
+  "game": {
+    "id": 8,
+    "slug": "snezhny-rubezh",
+    "title": "Снежный рубеж",
+    "shortDesc": "Оборона топки от стаи голодных волков. Точность важнее скорости.",
+    "genre": "Шутеры",
+    "tags": [
+      "шутер",
+      "оборона",
+      "выживание",
+      "волны"
+    ],
+    "cover": "/bmgla63/assets/img/covers/snezhny-rubezh.jpg",
+    "author": "Редакция «Белой мглы»",
+    "plays": 4310,
+    "rating": 4,
+    "ratingCount": 84,
+    "featured": false,
+    "popular": false,
+    "published": true,
+    "sortOrder": 80,
+    "createdAt": "2025-12-05T18:10:00.000Z",
+    "updatedAt": "2025-12-05T18:10:00.000Z",
+    "gameType": "builtin",
+    "gameUrl": "/bmgla63/play/snezhny-rubezh/",
+    "playUrl": "/bmgla63/play/snezhny-rubezh/",
+    "description": "Волки приходят каждую ночь — тише, ближе и умнее. «Снежный рубеж» ставит вас между стаей и последней тёплой дверью станции.\n\nПатронов мало, поэтому промах стоит дороже, чем промедление. За точные попадания дают искры, искры обмениваются на патроны и ремонт.\n\nПять волн, ночной лес, снег в объективе и очень тихая музыка — короткий, но плотный опыт.",
+    "screenshots": [],
+    "controls": [
+      {
+        "keys": "Мышь / палец",
+        "action": "Прицел"
+      },
+      {
+        "keys": "Клик / тап",
+        "action": "Выстрел"
+      },
+      {
+        "keys": "R",
+        "action": "Перезарядка"
+      }
+    ],
+    "entry": "index.html"
+  },
+  "similar": []
+}

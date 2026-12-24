@@ -58,25 +58,48 @@ PORT=8080 node server/index.js
 
 ---
 
-## Как посмотреть сайт через GitHub
+## Сайт на GitHub Pages (статическая версия)
 
-GitHub Pages для этого проекта **не подойдёт**: там отдаётся только статика, а сайту нужен
-Node-сервер и файл SQLite, иначе все запросы к `/api/...` будут отдавать 404.
+GitHub Pages умеет отдавать только статические файлы, поэтому Node-сервер и SQLite там не работают.
+Для Pages собирается статическая копия сайта в папке **`docs/`**: контент (игры, новости, гайды,
+ивенты, герои, радио, команда, контакты) выгружается в `docs/api/*.json`, а скрипт
+`docs/assets/js/static-mode.js` подменяет запросы к `/api/...` на эти файлы.
 
-Рабочий вариант — **GitHub Codespaces** (в репозитории уже есть `.devcontainer`):
+**Работает:** главная, библиотека и все 11 игр (они и так статические), новости, гайды и ивенты,
+герои, администрация, контакты, поиск, фильтры и сортировка.
+**Не работает:** вход и регистрация, избранное, чат, отправка формы обратной связи и админ-панель —
+для них нужен сервер (Codespaces или Node-хостинг ниже).
 
-1. На странице репозитория: **Code ▸ Codespaces ▸ Create codespace on `arena/ef5aafab-bmgla63`**.
-2. Codespace сам запустит сервер (`postStartCommand` → `.devcontainer/start-server.sh`).
-3. Вкладка **Ports** → порт **3000** → правый клик ▸ **Port Visibility ▸ Public**, если нужна ссылка для других.
-4. Открывается адрес вида `https://<имя>-3000.app.github.dev` — полноценный сайт с БД и админкой.
+### Как пересобрать и опубликовать
 
-Если сервер не поднялся сам — выполните в терминале `npm start`.
-Контейнер Codespace эфемерный: база `data/belaya-mgla.db` и загруженные файлы исчезнут
-при удалении Codespace (они в `.gitignore`).
+```bash
+npm start                 # сервер должен быть запущен: из него берутся данные
+npm run export:pages      # пересобирает docs/
+git add docs && git commit -m "Обновление статической версии" && git push
+```
 
-Для постоянного хостинга нужен Node-хостинг с диском (Render, Railway, Fly.io, VPS):
-Start — `npm start`, постоянный диск в `/data`, переменные `DB_FILE=/data/belaya-mgla.db`,
-`ADMIN_LOGIN`, `ADMIN_PASSWORD`. Vercel/Netlify не подходят (нет постоянной ФС).
+Публикация уже настроена в репозитории: **Settings ▸ Pages ▸ Deploy from a branch**,
+ветка `arena/ef5aafab-bmgla63`, папка `/docs`. Адрес: <https://tashasueta.github.io/bmgla63/>.
+Префикс пути задаётся при сборке (`BASE_PATH=/bmgla63/` по умолчанию) — если репозиторий
+переименуют, укажите новый: `BASE_PATH=/новое-имя/ npm run export:pages`.
+
+Сборка — снимок: после правок в админ-панели нужно выполнить `npm run export:pages` и запушить
+`docs/` заново. Внутри `docs/` есть `.nojekyll`, `404.html` и `robots.txt`.
+
+### Полный сайт с базой и админкой
+
+Node-сервер нельзя запустить на Pages — для полной версии используйте:
+
+1. **GitHub Codespaces** (в репозитории есть `.devcontainer`):
+   **Code ▸ Codespaces ▸ Create codespace on `arena/ef5aafab-bmgla63`** → сервер стартует сам,
+   вкладка **Ports** → порт **3000** → **Port Visibility ▸ Public** → ссылка вида
+   `https://<имя>-3000.app.github.dev`. Если сервер не поднялся — `npm start` в терминале.
+2. **Node-хостинг с диском** (Render, Railway, Fly.io, VPS): Start — `npm start`, постоянный диск
+   в `/data`, переменные `DB_FILE=/data/belaya-mgla.db`, `ADMIN_LOGIN`, `ADMIN_PASSWORD`,
+   при необходимости `SMTP_*`. Vercel/Netlify не подходят (нет постоянной ФС).
+
+Контейнер Codespace эфемерный: база `data/belaya-mgla.db` и загруженные файлы исчезнут при удалении
+Codespace (они в `.gitignore`), поэтому перед переездом скачайте копию базы в админ-панели.
 
 ---
 

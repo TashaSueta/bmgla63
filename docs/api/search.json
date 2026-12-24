@@ -1,0 +1,186 @@
+{
+  "items": [
+    {
+      "type": "Игра",
+      "title": "Ледяной дозор",
+      "meta": "Экшен",
+      "url": "/bmgla63/game/ledyanoy-dozor",
+      "cover": "/bmgla63/assets/img/covers/ledyanoy-dozor.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Топка: последний уголь",
+      "meta": "Симуляторы",
+      "url": "/bmgla63/game/topka",
+      "cover": "/bmgla63/assets/img/covers/topka.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Метель",
+      "meta": "Аркады",
+      "url": "/bmgla63/game/metel",
+      "cover": "/bmgla63/assets/img/covers/metel.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Снегоходы: трасса 41",
+      "meta": "Гонки",
+      "url": "/bmgla63/game/snegohody",
+      "cover": "/bmgla63/assets/img/covers/snegohody.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Лабиринт льда",
+      "meta": "Головоломки",
+      "url": "/bmgla63/game/labirint-lda",
+      "cover": "/bmgla63/assets/img/covers/labirint-lda.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Шёпот вьюги",
+      "meta": "Хорроры",
+      "url": "/bmgla63/game/shepot-vyugi",
+      "cover": "/bmgla63/assets/img/covers/shepot-vyugi.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Станция 41",
+      "meta": "Стратегии",
+      "url": "/bmgla63/game/stanciya-41",
+      "cover": "/bmgla63/assets/img/covers/stanciya-41.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Снежный рубеж",
+      "meta": "Шутеры",
+      "url": "/bmgla63/game/snezhny-rubezh",
+      "cover": "/bmgla63/assets/img/covers/snezhny-rubezh.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Снежки с Ташей",
+      "meta": "Аркады",
+      "url": "/bmgla63/game/snezhki-s-tashey",
+      "cover": "/bmgla63/assets/img/covers/snezhki-s-tashey.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Пингвин-прыжок",
+      "meta": "Аркады",
+      "url": "/bmgla63/game/pingvin-pryzhok",
+      "cover": "/bmgla63/assets/img/covers/pingvin-pryzhok.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Дорога домой",
+      "meta": "Приключения",
+      "url": "/bmgla63/game/doroga-domoy",
+      "cover": "/bmgla63/assets/img/covers/doroga-domoy.svg"
+    },
+    {
+      "type": "Новость",
+      "title": "Большое декабрьское обновление: вторая фаза эпохи кристалла огня",
+      "meta": "Обновление",
+      "url": "/bmgla63/news/obnovlenie-21-dekabrya",
+      "cover": "/bmgla63/assets/img/covers/topka.jpg"
+    },
+    {
+      "type": "Новость",
+      "title": "Каталог гайдов обновлён: 35 гайдов и режимов",
+      "meta": "Гайды",
+      "url": "/bmgla63/news/catalog-gaydov-35",
+      "cover": "/bmgla63/assets/img/covers/shepot-vyugi.jpg"
+    },
+    {
+      "type": "Новость",
+      "title": "Рыболовный турнир: снасти сразу максимальные, доступна рыбалка ×10",
+      "meta": "Обновление",
+      "url": "/bmgla63/news/rybolovnyy-turnir-2026",
+      "cover": "/bmgla63/assets/img/covers/labirint-lda.jpg"
+    },
+    {
+      "type": "Новость",
+      "title": "Хэллоуинская вечеринка 2026: тыквенное вторжение и домик Касии",
+      "meta": "Ивент",
+      "url": "/bmgla63/news/helloween-2026",
+      "cover": "/bmgla63/assets/img/covers/metel.jpg"
+    },
+    {
+      "type": "Новость",
+      "title": "Обновление 19 октября: эксперт Юстус, Арена экспедиции и охота на медведя",
+      "meta": "Обновление",
+      "url": "/bmgla63/news/obnovlenie-19-oktyabrya",
+      "cover": "/bmgla63/assets/img/covers/stanciya-41.jpg"
+    },
+    {
+      "type": "Ивент",
+      "title": "Зимняя осада",
+      "meta": "Ивент",
+      "url": "/bmgla63/guides/event-zimnyaya-osada",
+      "cover": "/bmgla63/assets/img/covers/metel.jpg"
+    },
+    {
+      "type": "Ивент",
+      "title": "Охота на медведя",
+      "meta": "Ивент",
+      "url": "/bmgla63/guides/event-ohota-na-medvedya",
+      "cover": "/bmgla63/assets/img/covers/ledyanoy-dozor.jpg"
+    },
+    {
+      "type": "Ивент",
+      "title": "Схватка",
+      "meta": "Ивент",
+      "url": "/bmgla63/guides/event-shvatka",
+      "cover": "/bmgla63/assets/img/covers/snezhny-rubezh.jpg"
+    },
+    {
+      "type": "Ивент",
+      "title": "Рыболовный турнир",
+      "meta": "Ивент",
+      "url": "/bmgla63/guides/event-rybolovnyy-turnir",
+      "cover": "/bmgla63/assets/img/covers/labirint-lda.jpg"
+    },
+    {
+      "type": "Ивент",
+      "title": "Бесконечное испытание",
+      "meta": "Ивент",
+      "url": "/bmgla63/guides/event-besskonechnoe-ispytanie",
+      "cover": "/bmgla63/assets/img/covers/snegohody.jpg"
+    },
+    {
+      "type": "Гайд",
+      "title": "Новичкам: с чего начать и какие ресурсы беречь",
+      "meta": "Гайд",
+      "url": "/bmgla63/guides/novichkam-pervye-shagi",
+      "cover": "/bmgla63/assets/img/covers/topka.jpg"
+    },
+    {
+      "type": "Гайд",
+      "title": "Войска: пехота, копейщики, стрелки и путь к T11",
+      "meta": "Гайд",
+      "url": "/bmgla63/guides/voyska-tipy-i-urovni",
+      "cover": "/bmgla63/assets/img/covers/stanciya-41.jpg"
+    },
+    {
+      "type": "Гайд",
+      "title": "Топка: как открывать уровни и не простаивать",
+      "meta": "Гайд",
+      "url": "/bmgla63/guides/topka-urovni-i-zadaniya",
+      "cover": "/bmgla63/assets/img/covers/topka.jpg"
+    },
+    {
+      "type": "Гайд",
+      "title": "Лабиринт: шесть зон и что улучшать по дням",
+      "meta": "Гайд",
+      "url": "/bmgla63/guides/labirint-zony-i-raspisanie",
+      "cover": "/bmgla63/assets/img/covers/labirint-lda.jpg"
+    },
+    {
+      "type": "Гайд",
+      "title": "Остров Рассвета: Древо жизни и Эссенция",
+      "meta": "Гайд",
+      "url": "/bmgla63/guides/ostrov-rassveta-drevo-zhizni",
+      "cover": "/bmgla63/assets/img/covers/shepot-vyugi.jpg"
+    }
+  ]
+}

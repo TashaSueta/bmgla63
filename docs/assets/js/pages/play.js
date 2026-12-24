@@ -1,0 +1,96 @@
+/* Полноэкранный игровой режим */
+(async function () {
+  await BM.ready;
+
+  const parts = location.pathname.replace(window.__BM_BASE__ || '/', '/').split('/').filter(Boolean);
+  const slug = decodeURIComponent(parts[1] || BM.param('slug') || '');
+  const frame = document.getElementById('frame');
+  const loading = document.getElementById('loading');
+  const titleEl = document.getElementById('playerTitle');
+  const subEl = document.getElementById('playerSub');
+  const backBtn = document.getElementById('backBtn');
+  const gamePageBtn = document.getElementById('gamePageBtn');
+
+  if (!slug) { location.href = '/bmgla63/library'; return; }
+
+  document.title = 'Игра — Белая мгла';
+
+  try {
+    const { game } = await BM.api(`/bmgla63/api/games/${encodeURIComponent(slug)}`);
+    document.title = `${game.title} — играть`;
+    titleEl.textContent = game.title;
+    subEl.textContent = `${game.genre} · ${game.author}`;
+    backBtn.href = '/bmgla63/library';
+    gamePageBtn.href = `/bmgla63/game/${encodeURIComponent(game.slug)}`;
+
+    const isBuiltin = game.gameType === 'builtin';
+    const sandbox = isBuiltin
+      ? 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms'
+      : 'allow-scripts allow-pointer-lock allow-popups allow-modals allow-forms allow-downloads';
+    frame.setAttribute('sandbox', sandbox);
+    frame.setAttribute('src', game.gameUrl && game.gameUrl.startsWith('http') ? game.gameUrl : game.playUrl);
+
+    // учёт запуска
+    BM.api(`/bmgla63/api/games/${game.slug}/play`, { method: 'POST' }).catch(() => {});
+
+    frame.addEventListener('load', () => {
+      loading.classList.add('hide');
+      setTimeout(() => loading.remove(), 500);
+    });
+    setTimeout(() => loading.classList.add('hide'), 4000);
+
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      const hint = document.getElementById('mobileHint');
+      hint.style.display = 'block';
+      setTimeout(() => { hint.style.opacity = '0'; hint.style.transition = 'opacity .6s'; }, 5000);
+    }
+  } catch (err) {
+    loading.innerHTML = `<div class="player-error">
+      <h3 style="margin-bottom:10px">Не удалось загрузить игру</h3>
+      <p class="muted" style="font-size:13px">${BM.esc(err.message)}</p>
+      <a class="btn btn-primary mt-2" href="/bmgla63/library">Вернуться в библиотеку</a>
+    </div>`;
+    return;
+  }
+
+  /* перезапуск */
+  document.getElementById('restartBtn').addEventListener('click', () => {
+    const src = frame.src;
+    frame.src = 'about:blank';
+    setTimeout(() => { frame.src = src; }, 120);
+  });
+
+  /* полный экран */
+  const shell = document.querySelector('.player-shell');
+  document.getElementById('fullBtn').addEventListener('click', async () => {
+    try {
+      if (!document.fullscreenElement) await shell.requestFullscreen();
+      else await document.exitFullscreen();
+    } catch (err) {
+      BM.toast('Полный экран недоступен в этом браузере', 'err');
+    }
+  });
+
+  /* автоматическое скрытие панели */
+  let hideTimer = null;
+  const showChrome = () => {
+    document.body.classList.remove('chrome-hidden');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (!document.querySelector('.player-bar:hover')) document.body.classList.add('chrome-hidden');
+    }, 3600);
+  };
+  ['mousemove', 'pointerdown', 'touchstart', 'keydown'].forEach((evt) =>
+    window.addEventListener(evt, showChrome, { passive: true }));
+  showChrome();
+
+  /* выход по Esc — к странице игры */
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !document.fullscreenElement) {
+      location.href = gamePageBtn.href;
+    }
+  });
+
+  /* если игра потерялась/пустая */
+  window.addEventListener('error', () => {});
+})();

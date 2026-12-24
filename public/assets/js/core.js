@@ -430,6 +430,7 @@
   BM.weather = function (canvas) {
     if (!canvas) return () => {};
     const ctx = canvas.getContext('2d');
+    if (!ctx) return () => {};
     let width = 0; let height = 0; let raf = 0;
     let flakes = []; let embers = [];
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
