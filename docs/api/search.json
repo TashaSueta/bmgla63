@@ -9,10 +9,24 @@
     },
     {
       "type": "Игра",
+      "title": "Банан и Лабу",
+      "meta": "Аркады",
+      "url": "/bmgla63/game/banan-i-labu",
+      "cover": "/bmgla63/assets/img/covers/banan-i-labu.svg"
+    },
+    {
+      "type": "Игра",
       "title": "Топка: последний уголь",
       "meta": "Симуляторы",
       "url": "/bmgla63/game/topka",
       "cover": "/bmgla63/assets/img/covers/topka.jpg"
+    },
+    {
+      "type": "Игра",
+      "title": "Банан VS Mini Лапупусик — Башенная война",
+      "meta": "Стратегии",
+      "url": "/bmgla63/game/banan-tower",
+      "cover": "/bmgla63/assets/img/covers/banan-tower.svg"
     },
     {
       "type": "Игра",

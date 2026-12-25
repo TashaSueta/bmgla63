@@ -1,0 +1,71 @@
+{
+  "game": {
+    "id": 10,
+    "slug": "banan-i-labu",
+    "title": "Банан и Лабу",
+    "shortDesc": "Мини-игра от Таши: приключение Банана и его друга Лабу на замёрзшей станции.",
+    "genre": "Аркады",
+    "tags": [
+      "мини-игра",
+      "от Таши",
+      "онлайн",
+      "для всех"
+    ],
+    "cover": "/bmgla63/assets/img/covers/banan-i-labu.svg",
+    "author": "Таша",
+    "plays": 12840,
+    "rating": 4.9,
+    "ratingCount": 268,
+    "featured": true,
+    "popular": true,
+    "published": true,
+    "sortOrder": 5,
+    "createdAt": "2026-12-18T12:00:00Z",
+    "updatedAt": "2026-12-18T12:00:00Z",
+    "gameType": "external",
+    "gameUrl": "https://01a2a3cb-3380-7e4f-a94f-abd169585630.arena.site/",
+    "playUrl": "/bmgla63/play/banan-i-labu/",
+    "description": "Тёплая мини-игра от основателя платформы: Банан и его друг Лабу выбираются из заснеженных коридоров станции.\n\nУправление простое — мышь или палец. Ник, который вы вводите в игре, попадает в общую таблицу рейтинга: результаты видны всем, кто играет.\n\nИгра запускается прямо на сайте, без новой вкладки и установки.",
+    "screenshots": [],
+    "controls": [
+      {
+        "keys": "Мышь / тап",
+        "action": "Управление и действия в игре"
+      },
+      {
+        "keys": "Ник в игре",
+        "action": "Попадает в таблицу рейтинга"
+      }
+    ],
+    "entry": "index.html"
+  },
+  "similar": [
+    {
+      "id": 3,
+      "slug": "metel",
+      "title": "Метель",
+      "shortDesc": "Убегайте от белой стены снега: одно касание — и вы замёрзли.",
+      "genre": "Аркады",
+      "tags": [
+        "раннер",
+        "выживание",
+        "реакция",
+        "мобильная"
+      ],
+      "cover": "/bmgla63/assets/img/covers/metel.jpg",
+      "author": "Редакция «Белой мглы»",
+      "plays": 9034,
+      "rating": 4.1,
+      "ratingCount": 191,
+      "featured": false,
+      "popular": true,
+      "published": true,
+      "sortOrder": 30,
+      "createdAt": "2025-11-14T09:15:00.000Z",
+      "updatedAt": "2025-11-14T09:15:00.000Z",
+      "gameType": "builtin",
+      "gameUrl": "/bmgla63/play/metel/",
+      "playUrl": "/bmgla63/play/metel/"
+    }
+  ]
+}

@@ -23,12 +23,21 @@
     backBtn.href = '/library';
     gamePageBtn.href = `/game/${encodeURIComponent(game.slug)}`;
 
-    const isBuiltin = game.gameType === 'builtin';
-    const sandbox = isBuiltin
-      ? 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms'
-      : 'allow-scripts allow-pointer-lock allow-popups allow-modals allow-forms allow-downloads';
+    /* allow-same-origin нужен и внешним играм: иначе у них не работает localStorage,
+       а значит не сохраняются ник, уровень и рейтинг */
+    const isExternal = Boolean(game.gameUrl && game.gameUrl.startsWith('http'));
+    const sandbox = 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms allow-downloads allow-fullscreen';
     frame.setAttribute('sandbox', sandbox);
-    frame.setAttribute('src', game.gameUrl && game.gameUrl.startsWith('http') ? game.gameUrl : game.playUrl);
+    frame.setAttribute('allow', 'fullscreen; autoplay; clipboard-write');
+    frame.setAttribute('src', isExternal ? game.gameUrl : game.playUrl);
+
+    /* внешняя игра может запрещать встраивание — тогда остаётся новая вкладка */
+    if (isExternal) {
+      const extBtn = document.getElementById('externalBtn');
+      extBtn.href = game.gameUrl;
+      extBtn.style.display = '';
+      subEl.textContent = `${game.genre} · ${game.author} · онлайн`;
+    }
 
     // учёт запуска
     BM.api(`/api/games/${game.slug}/play`, { method: 'POST' }).catch(() => {});

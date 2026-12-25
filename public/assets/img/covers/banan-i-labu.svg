@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 800" width="1280" height="800">
+  <defs>
+    <linearGradient id="bi-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#12211c"/><stop offset="0.55" stop-color="#0a1210"/><stop offset="1" stop-color="#060908"/>
+    </linearGradient>
+    <radialGradient id="bi-glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#f2b544" stop-opacity=".26"/>
+      <stop offset="0.6" stop-color="#3ee0a5" stop-opacity=".08"/>
+      <stop offset="1" stop-color="#3ee0a5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="bi-banana" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#e0a52c"/>
+    </linearGradient>
+    <linearGradient id="bi-snow" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eaf6f1" stop-opacity=".9"/><stop offset="1" stop-color="#bcd6cc" stop-opacity=".55"/>
+    </linearGradient>
+    <filter id="bi-blur"><feGaussianBlur stdDeviation="24"/></filter>
+  </defs>
+
+  <rect width="1280" height="800" fill="url(#bi-sky)"/>
+  <rect width="1280" height="800" fill="url(#bi-glow)"/>
+
+  <!-- дальние горы -->
+  <path d="M0 470 L170 320 L330 470 Z" fill="#0e1a17"/>
+  <path d="M260 470 L430 300 L610 470 Z" fill="#101d1a"/>
+  <path d="M900 470 L1070 310 L1240 470 Z" fill="#0e1a17"/>
+
+  <!-- сугробы -->
+  <path d="M0 520 Q220 470 430 520 T900 525 T1280 505 L1280 800 L0 800 Z" fill="url(#bi-snow)"/>
+  <path d="M0 590 Q260 545 520 590 T1040 596 T1280 576 L1280 800 L0 800 Z" fill="#dceee7" opacity=".5"/>
+
+  <!-- тёплый свет станции -->
+  <circle cx="640" cy="380" r="210" fill="#f2b544" opacity=".12" filter="url(#bi-blur)"/>
+
+  <!-- ангар станции -->
+  <g opacity=".9">
+    <rect x="512" y="330" width="256" height="150" rx="8" fill="#0d1614" stroke="#22322d" stroke-width="3"/>
+    <rect x="548" y="366" width="48" height="40" rx="4" fill="#f2b544" opacity=".55"/>
+    <rect x="616" y="366" width="48" height="40" rx="4" fill="#f2b544" opacity=".3"/>
+    <rect x="684" y="366" width="48" height="40" rx="4" fill="#f2b544" opacity=".18"/>
+    <rect x="560" y="430" width="160" height="50" rx="6" fill="#12211c" stroke="#2a3d37" stroke-width="2"/>
+  </g>
+
+  <!-- банан 1 -->
+  <g transform="translate(330 470) rotate(-9)">
+    <ellipse cx="0" cy="66" rx="86" ry="14" fill="#040807" opacity=".55"/>
+    <path d="M-58 -18 C-40 -96 60 -108 74 -34 C84 22 34 58 -12 46 C-44 38 -66 12 -58 -18 Z" fill="url(#bi-banana)"/>
+    <path d="M-44 -30 C-30 -78 42 -86 56 -34" fill="none" stroke="#fff3c9" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+    <circle cx="-6" cy="2" r="7" fill="#1c1508"/>
+    <circle cx="30" cy="-2" r="7" fill="#1c1508"/>
+    <path d="M2 22 Q14 32 28 22" fill="none" stroke="#1c1508" stroke-width="5" stroke-linecap="round"/>
+    <path d="M-2 -74 l10 -26 l14 20 z" fill="#3ee0a5"/>
+  </g>
+
+  <!-- банан 2 (мини) -->
+  <g transform="translate(940 492) rotate(8)">
+    <ellipse cx="0" cy="52" rx="64" ry="11" fill="#040807" opacity=".5"/>
+    <path d="M-44 -14 C-30 -72 46 -82 56 -26 C64 18 26 44 -9 35 C-34 29 -50 10 -44 -14 Z" fill="url(#bi-banana)"/>
+    <circle cx="-5" cy="0" r="6" fill="#1c1508"/>
+    <circle cx="24" cy="-2" r="6" fill="#1c1508"/>
+    <path d="M3 17 Q12 25 22 17" fill="none" stroke="#1c1508" stroke-width="4" stroke-linecap="round"/>
+    <path d="M2 -56 l8 -22 l12 17 z" fill="#3ee0a5"/>
+  </g>
+
+  <!-- сердечко между ними -->
+  <path d="M640 520 c-14 -22 -46 -16 -46 8 c0 22 30 34 46 48 c16 -14 46 -26 46 -48 c0 -24 -32 -30 -46 -8 z"
+        fill="#3ee0a5" opacity=".85"/>
+
+  <!-- снежинки -->
+  <g fill="#dff0ea" opacity=".55">
+    <circle cx="180" cy="150" r="3"/><circle cx="260" cy="220" r="2"/><circle cx="420" cy="120" r="2.5"/>
+    <circle cx="700" cy="170" r="2"/><circle cx="840" cy="140" r="3"/><circle cx="1010" cy="210" r="2"/>
+    <circle cx="1120" cy="120" r="2.5"/><circle cx="520" cy="240" r="2"/><circle cx="120" cy="300" r="2"/>
+    <circle cx="1180" cy="330" r="2.5"/><circle cx="760" cy="270" r="2"/><circle cx="380" cy="330" r="2"/>
+  </g>
+
+  <!-- подпись -->
+  <g font-family="system-ui, Segoe UI, sans-serif">
+    <text x="640" y="706" text-anchor="middle" font-size="64" font-weight="800" fill="#eef3f0" letter-spacing="-1">БАНАН И ЛАБУ</text>
+    <text x="640" y="752" text-anchor="middle" font-size="24" fill="#8fb3a8" letter-spacing="5">МИНИ-ИГРА ОТ ТАШИ</text>
+  </g>
+</svg>

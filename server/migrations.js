@@ -7,6 +7,8 @@ import { seedOnce } from './seed-log.js';
 import { team } from './seed-data.js';
 import { syncHeroes, removeLegacyHeroes, LEGACY_TASHA_GAMES } from './heroes-store.js';
 import { OLD_CONTACT_DEFAULTS } from './contacts.js';
+import { tashaGames } from './minigames-tasha.js';
+import { searchBlob } from './search.js';
 
 function insertTeam() {
   team.forEach((t, i) => {
@@ -56,6 +58,27 @@ export function runMigrations() {
     const maxOrder = get("SELECT MAX(sort_order) AS m FROM site_sections WHERE kind = 'block' AND key <> 'chat'");
     if (chat && maxOrder?.m != null && Number(chat.sort_order) < Number(maxOrder.m)) {
       run("UPDATE site_sections SET sort_order = ? WHERE key = 'chat'", Number(maxOrder.m) + 10);
+    }
+  });
+
+  /* 6. Мини-игры Таши: две игры во встроенном окне (онлайн + общий рейтинг) */
+  seedOnce('migrations', 'tasha-games-v3', () => {
+    for (const g of tashaGames) {
+      if (get('SELECT id FROM games WHERE slug = ?', g.slug)) continue;
+      const stamp = g.created_at || new Date().toISOString();
+      run(
+        `INSERT INTO games (slug, title, short_desc, description, genre, tags, cover, screenshots,
+          game_type, game_path, game_url, entry, controls, author, published, featured, popular,
+          sort_order, search_text, plays, rating_sum, rating_count, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, 1, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        g.slug, g.title, g.short_desc, g.description, g.genre,
+        JSON.stringify(g.tags || []), g.cover || null, JSON.stringify(g.screenshots || []),
+        g.game_type || 'external', g.game_url || null, g.entry || 'index.html',
+        JSON.stringify(g.controls || []), g.author || 'Таша',
+        g.featured ? 1 : 0, g.popular ? 1 : 0, g.sort_order || 100,
+        searchBlob({ ...g, tags: JSON.stringify(g.tags || []) }),
+        g.plays || 0, g.rating_sum || 0, g.rating_count || 0, stamp, stamp
+      );
     }
   });
 

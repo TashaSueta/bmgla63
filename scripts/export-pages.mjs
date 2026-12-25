@@ -214,10 +214,15 @@ for (const page of customPages) buildPage('page.html', `p/${page.key}/index.html
 /* 4. игры: статические HTML5-файлы */
 let copiedGames = 0;
 for (const game of games) {
-  if (game.gameType !== 'builtin') continue;
-  const dir = path.join(GAMES_DIR, game.slug);
-  if (!fs.existsSync(dir)) continue;
-  copyDir(dir, path.join(OUT, 'play', game.slug));
+  if (game.gameType === 'builtin') {
+    const dir = path.join(GAMES_DIR, game.slug);
+    if (!fs.existsSync(dir)) continue;
+    copyDir(dir, path.join(OUT, 'play', game.slug));
+    copiedGames += 1;
+    continue;
+  }
+  /* внешняя игра: нужна только оболочка плеера, саму игру отдаёт её сервер */
+  buildPage('play.html', `play/${game.slug}/index.html`);
   copiedGames += 1;
 }
 

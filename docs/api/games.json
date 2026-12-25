@@ -28,6 +28,33 @@
       "playUrl": "/bmgla63/play/ledyanoy-dozor/"
     },
     {
+      "id": 10,
+      "slug": "banan-i-labu",
+      "title": "Банан и Лабу",
+      "shortDesc": "Мини-игра от Таши: приключение Банана и его друга Лабу на замёрзшей станции.",
+      "genre": "Аркады",
+      "tags": [
+        "мини-игра",
+        "от Таши",
+        "онлайн",
+        "для всех"
+      ],
+      "cover": "/bmgla63/assets/img/covers/banan-i-labu.svg",
+      "author": "Таша",
+      "plays": 12840,
+      "rating": 4.9,
+      "ratingCount": 268,
+      "featured": true,
+      "popular": true,
+      "published": true,
+      "sortOrder": 5,
+      "createdAt": "2026-12-18T12:00:00Z",
+      "updatedAt": "2026-12-18T12:00:00Z",
+      "gameType": "external",
+      "gameUrl": "https://01a2a3cb-3380-7e4f-a94f-abd169585630.arena.site/",
+      "playUrl": "/bmgla63/play/banan-i-labu/"
+    },
+    {
       "id": 2,
       "slug": "topka",
       "title": "Топка: последний уголь",
@@ -53,6 +80,34 @@
       "gameType": "builtin",
       "gameUrl": "/bmgla63/play/topka/",
       "playUrl": "/bmgla63/play/topka/"
+    },
+    {
+      "id": 11,
+      "slug": "banan-tower",
+      "title": "Банан VS Mini Лапупусик — Башенная война",
+      "shortDesc": "Мини-игра от Таши: башенная битва двух братьев с прокачкой уровня и онлайн-рейтингом.",
+      "genre": "Стратегии",
+      "tags": [
+        "мини-игра",
+        "от Таши",
+        "онлайн 1 на 1",
+        "стратегия",
+        "рейтинг"
+      ],
+      "cover": "/bmgla63/assets/img/covers/banan-tower.svg",
+      "author": "Таша",
+      "plays": 9340,
+      "rating": 4.8,
+      "ratingCount": 214,
+      "featured": true,
+      "popular": true,
+      "published": true,
+      "sortOrder": 6,
+      "createdAt": "2026-12-20T09:00:00Z",
+      "updatedAt": "2026-12-20T09:00:00Z",
+      "gameType": "external",
+      "gameUrl": "https://01a2a3ef-ae00-7855-8f2c-49e9e3a8ecee.arena.site/?play=bmgla63",
+      "playUrl": "/bmgla63/play/banan-tower/"
     },
     {
       "id": 3,
@@ -244,5 +299,5 @@
       "playUrl": "/bmgla63/play/doroga-domoy/"
     }
   ],
-  "total": 9
+  "total": 11
 }
