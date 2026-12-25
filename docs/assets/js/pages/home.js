@@ -6,6 +6,14 @@
   /* ---------- погода в hero ---------- */
   BM.weather(document.getElementById('heroCanvas'));
 
+  /* ---------- «Новости дня» справа в hero (тексты из админки) ---------- */
+  const dailyTitle = document.querySelector('[data-daily-title]');
+  const dailyAuthor = document.querySelector('[data-daily-author]');
+  const dailyText = document.querySelector('[data-daily-text]');
+  if (dailyTitle) dailyTitle.textContent = BM.text('home.daily.title', dailyTitle.textContent);
+  if (dailyAuthor) dailyAuthor.textContent = BM.text('home.daily.author', dailyAuthor.textContent);
+  if (dailyText) dailyText.textContent = BM.text('home.daily.text', dailyText.textContent);
+
   /* ---------- статистика ---------- */
   const stats = state?.stats || {};
   const statsEl = document.getElementById('heroStats');
@@ -216,7 +224,7 @@
                 : (BM.static
                     ? `<div class="chat-guest">
                          <p>${BM.esc(BM.text('home.chat.guest') || 'Писать в чат могут только зарегистрированные выжившие.')}</p>
-                         ${BM.staticNoteHtml('Отправка сообщений доступна в полной версии на сервере — здесь чат только для чтения.')}
+                         ${BM.staticNoteHtml('Отправка сообщений — функционал в разработке. Пока чат можно только читать.')}
                        </div>`
                     : `<div class="chat-guest">
                          <p>${BM.esc(BM.text('home.chat.guest') || 'Писать в чат могут только зарегистрированные выжившие.')}</p>

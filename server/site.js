@@ -42,7 +42,7 @@ export const DEFAULT_SECTIONS = [
   {
     key: 'chat', kind: 'block', title: 'Чат станции', eyebrow: 'Живой эфир',
     subtitle: 'Пишут реальные выжившие: можно спросить совета, найти напарника или просто погреться у экрана.',
-    visible: 1, sortOrder: 50, builtin: 1
+    visible: 1, sortOrder: 90, builtin: 1
   },
   {
     key: 'collections', kind: 'block', title: 'Подборки', eyebrow: '',
@@ -95,6 +95,9 @@ export const DEFAULT_TEXTS = [
   { key: 'home.chat.send', label: 'Чат: кнопка отправки', page: 'Главная', value: 'Отправить' },
   { key: 'home.chat.guest', label: 'Чат: текст для гостей', page: 'Главная', value: 'Писать в чат могут только зарегистрированные выжившие. Войдите или создайте аккаунт — это займёт минуту.' },
   { key: 'home.chat.empty', label: 'Чат: пустой чат', page: 'Главная', value: 'Пока тихо. Напишите первое сообщение — и станция ответит.' },
+  { key: 'home.daily.title', label: 'Новости дня: заголовок', page: 'Главная', value: 'Новости дня' },
+  { key: 'home.daily.author', label: 'Новости дня: автор', page: 'Главная', value: '[EMP]Sofi' },
+  { key: 'home.daily.text', label: 'Новости дня: стихотворение', page: 'Главная', value: 'Стихотворение дня появится здесь совсем скоро — автор уже пишет первую строку.' },
 
   /* библиотека */
   { key: 'library.eyebrow', label: 'Надзаголовок', page: 'Библиотека игр', value: 'Каталог платформы' },

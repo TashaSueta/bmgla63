@@ -142,7 +142,7 @@
     if (method !== 'GET') return Promise.resolve(respond({ error: READ_ONLY }, 403));
 
     var done = function (value) { return Promise.resolve(respond(value)); };
-    var notFound = function (what) { return Promise.resolve(respond({ error: what || 'Не найдено в статической версии' }, 404)); };
+    var notFound = function (what) { return Promise.resolve(respond({ error: what || 'Не найдено' }, 404)); };
     var fail = function (err) {
       return Promise.resolve(respond({ error: err && err.message ? err.message : 'Данных нет' }, 404));
     };
@@ -185,8 +185,8 @@
       }).catch(fail);
     }
     if (raw === 'me/library') return done({ favorites: [], favoriteGuides: [], history: [] });
-    if (raw === 'me' || raw === 'me/email' || raw === 'auth/me') return Promise.resolve(respond({ error: 'В статической версии вход недоступен' }, 401));
-    if (/^auth\//.test(raw)) return Promise.resolve(respond({ error: 'В статической версии вход недоступен. Полная версия сайта — в Codespaces.' }, 403));
+    if (raw === 'me' || raw === 'me/email' || raw === 'auth/me') return Promise.resolve(respond({ error: 'Вход — функционал в разработке' }, 401));
+    if (/^auth\//.test(raw)) return Promise.resolve(respond({ error: 'Вход и регистрация — функционал в разработке.' }, 403));
 
     return notFound();
   };

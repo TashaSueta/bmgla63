@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { get, run, ROOT, DB_FILE } from './db.js';
 import { seed, seedContent, isSeeded, ADMIN_LOGIN, ADMIN_PASSWORD, ADMIN_PASSWORD_FROM_ENV } from './seed.js';
 import { seedSite } from './site.js';
+import { runMigrations } from './migrations.js';
 import { parseCookies, readJson, readMultipart, sendJson, serveFile, safeJoin, HttpError, mimeFor } from './http.js';
 import { userFromToken } from './auth.js';
 import { apiRoutes } from './api.js';
@@ -28,6 +29,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 const seededNow = seed();
 seedSite();
 seedContent();
+runMigrations();
 if (seededNow) {
   console.log(`[seed] База создана. Логин администратора: ${ADMIN_LOGIN}`);
   if (ADMIN_PASSWORD_FROM_ENV) {

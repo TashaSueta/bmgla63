@@ -47,7 +47,7 @@
     `;
 
     if (kind === 'guides' && BM.static) {
-      head.insertAdjacentHTML('beforeend', `<div class="mt-3">${BM.staticNoteHtml('Добавление гайдов в избранное доступно в полной версии на сервере.')}</div>`);
+      head.insertAdjacentHTML('beforeend', `<div class="mt-3">${BM.staticNoteHtml('Избранное — функционал в разработке: скоро гайды можно будет сохранять в профиль.')}</div>`);
     }
 
     const favBtn = head.querySelector('.article-fav');

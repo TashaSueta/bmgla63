@@ -58,20 +58,6 @@
     },
     {
       "type": "Игра",
-      "title": "Снежки с Ташей",
-      "meta": "Аркады",
-      "url": "/bmgla63/game/snezhki-s-tashey",
-      "cover": "/bmgla63/assets/img/covers/snezhki-s-tashey.jpg"
-    },
-    {
-      "type": "Игра",
-      "title": "Пингвин-прыжок",
-      "meta": "Аркады",
-      "url": "/bmgla63/game/pingvin-pryzhok",
-      "cover": "/bmgla63/assets/img/covers/pingvin-pryzhok.jpg"
-    },
-    {
-      "type": "Игра",
       "title": "Дорога домой",
       "meta": "Приключения",
       "url": "/bmgla63/game/doroga-domoy",

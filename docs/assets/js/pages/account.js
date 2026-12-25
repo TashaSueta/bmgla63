@@ -8,8 +8,8 @@
     if (main) {
       main.innerHTML = `
         <div class="container section">
-          <h1 style="margin-bottom:8px">Личный кабинет</h1>
-          <p class="muted" style="max-width:640px">Избранное, история запусков, смена пароля и почты, загрузка аватара — всё это требует сервера и базы данных.</p>
+          <h1 style="margin-bottom:8px">Личный кабинет в разработке</h1>
+          <p class="muted" style="max-width:640px">Избранное, история запусков, смена пароля и почты, загрузка аватара — всё это появится в ближайших обновлениях.</p>
           ${BM.staticNoteHtml(BM.STATIC_NOTE)}
           <div class="flex gap-2 wrap mt-3">
             <a class="btn btn-emerald" href="/bmgla63/library">Библиотека игр</a>

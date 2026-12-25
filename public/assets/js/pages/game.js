@@ -76,7 +76,7 @@
 
     if (BM.static) {
       document.getElementById('actionRow').insertAdjacentHTML('beforeend', BM.staticNoteHtml(
-        'Оценки и избранное сохраняются только в полной версии на сервере.'
+        'Оценки и избранное — функционал в разработке. Скоро всё сохранится в вашем профиле.'
       ));
     }
 
@@ -109,7 +109,7 @@
     /* оценки */
     renderStars(game.myRating || 0);
     if (BM.static) {
-      document.getElementById('ratingHint').textContent = 'Оценки доступны в полной версии на сервере';
+      document.getElementById('ratingHint').textContent = 'Оценки — функционал в разработке';
       document.getElementById('ratingStars').classList.add('is-disabled');
       document.getElementById('ratingStars').setAttribute('aria-disabled', 'true');
     } else {

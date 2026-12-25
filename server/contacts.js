@@ -23,11 +23,19 @@ const RULES = `Правила станции короткие: уважайте 
 Блокировка лишает возможности писать в чат, оставлять заявки и добавлять материалы в избранное.
 Если вы считаете блокировку ошибкой — напишите через форму ниже, укажите логин и объясните ситуацию: апелляцию рассматривает владелец платформы.`;
 
+/* Значения до обновления контактов — нужны миграции, чтобы заменить только неотредактированное */
+export const OLD_CONTACT_DEFAULTS = {
+  'contact.email': 'support@belaya-mgla.ru',
+  'contact.tech_email': 'tech@belaya-mgla.ru',
+  'contact.telegram': '@belaya_mgla',
+  'contact.discord': 'discord.gg/belaya-mgla'
+};
+
 export const CONTACT_FIELDS = [
-  { key: 'contact.email', label: 'Почта поддержки', value: 'support@belaya-mgla.ru' },
-  { key: 'contact.tech_email', label: 'Техническая почта', value: 'tech@belaya-mgla.ru' },
-  { key: 'contact.telegram', label: 'Telegram', value: '@belaya_mgla' },
-  { key: 'contact.discord', label: 'Discord', value: 'discord.gg/belaya-mgla' },
+  { key: 'contact.email', label: 'Почта поддержки', value: '-' },
+  { key: 'contact.tech_email', label: 'Техническая поддержка', value: '-' },
+  { key: 'contact.telegram', label: 'Telegram', value: '@kyaksn' },
+  { key: 'contact.discord', label: 'Discord', value: '-' },
   { key: 'contact.hours', label: 'Время ответа', value: 'до 24 часов (до 48 в выходные)' },
   { key: 'contact.platform', label: 'Название платформы', value: 'Белая мгла: Выживание' },
   { key: 'contact.rules', label: 'Правила сайта и причины блокировки', type: 'textarea', value: RULES }

@@ -57,7 +57,10 @@
        <span>${BM.esc(text)}</span>
      </div>`;
 
-  BM.STATIC_NOTE = 'Статический снимок сайта: вход, кабинет, избранное и оценки работают только в полной версии на сервере.';
+  BM.STATIC_NOTE = 'Функционал в разработке: вход, кабинет, избранное и оценки пока недоступны — они появятся в ближайших обновлениях.';
+
+  /* Подпись у недоступных действий в статической версии */
+  BM.SOON = 'Функционал в разработке';
 
   BM.avatarHTML = (user, cls = '') => {
     if (!user) return '';
@@ -224,7 +227,7 @@
            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M6 9l6 6 6-6"/></svg>
          </button>`
       : (BM.static
-          ? `<span class="static-chip" title="${BM.esc(BM.STATIC_NOTE)}">демо-снимок</span>`
+          ? ''
           : `<a class="btn btn-ghost btn-sm" href="/login">Войти</a>`);
 
     slot.innerHTML = `
@@ -261,7 +264,7 @@
              ${user.isStaff ? `<a href="/admin">${user.isAdmin ? 'Админ' : 'Модерация'}-панель<span class="dim">→</span></a>` : ''}
              <button class="btn btn-ghost mt-2" id="logoutMobile" style="width:100%">Выйти</button>`
           : (BM.static
-              ? `<div class="mt-2">${BM.staticNoteHtml('Вход и регистрация доступны в полной версии на сервере.')}</div>`
+              ? `<div class="mt-2">${BM.staticNoteHtml('Вход и регистрация — функционал в разработке.')}</div>`
               : `<div class="flex gap-1 mt-2"><a class="btn btn-primary" style="flex:1" href="/register">Регистрация</a><a class="btn btn-ghost" style="flex:1" href="/login">Войти</a></div>`)}
       </div>
 

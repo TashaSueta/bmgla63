@@ -11,6 +11,7 @@ import { searchBlob } from './search.js';
 import { seedSite } from './site.js';
 import { seedContacts } from './contacts.js';
 import { seedOnce, resetSeedLog } from './seed-log.js';
+import { syncHeroes } from './heroes-store.js';
 
 export const ADMIN_LOGIN = process.env.ADMIN_LOGIN || 'admin';
 
@@ -94,7 +95,7 @@ export function seed({ force = false } = {}) {
   /* --- новости / гайды / герои / радио: только недостающее --- */
   insertNewsOnce();
   insertGuidesOnce();
-  insertHeroesOnce();
+  syncHeroes();
 
   /* --- администрация --- */
   data.team.forEach((t, i) => {
@@ -141,22 +142,6 @@ function insertGuidesOnce() {
   }
 }
 
-function insertHeroesOnce() {
-  for (const [i, h] of data.heroes.entries()) {
-    seedOnce('heroes', h.name, () => {
-      if (get('SELECT id FROM heroes WHERE name = ?', h.name)) return;
-      run(
-        `INSERT INTO heroes (name, generation, role, description, quote, image, power,
-          skills, useful, fragments, rarity, sort_order)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        h.name, h.generation, h.role, h.description, h.quote || null,
-        h.image || null, h.power || 50,
-        JSON.stringify(h.skills || []), h.useful || '', h.fragments || '', h.rarity || 'Обычный',
-        (i + 1) * 10
-      );
-    });
-  }
-}
 
 function insertRadioOnce() {
   for (const [i, r] of data.radioStations.entries()) {
@@ -179,7 +164,7 @@ export function seedContent() {
   seedContacts();
   insertNewsOnce();
   insertGuidesOnce();
-  insertHeroesOnce();
+  syncHeroes();
   insertRadioOnce();
   return true;
 }
