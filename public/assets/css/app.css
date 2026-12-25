@@ -1602,6 +1602,10 @@ tr.row-blocked td { opacity: 0.78; }
   transition: border-color 0.25s, transform 0.3s var(--ease);
 }
 .team-card:hover { border-color: rgba(62, 224, 165, 0.35); transform: translateY(-4px); }
+.team-avatar-empty {
+  font-size: 18px; color: var(--muted); opacity: 0.65;
+  display: flex; align-items: center; justify-content: center;
+}
 .team-avatar {
   width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center;
   font-family: var(--display); font-size: 1.5rem; font-weight: 700; color: #04231a;
