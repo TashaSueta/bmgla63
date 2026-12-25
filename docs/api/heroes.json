@@ -32,7 +32,7 @@
       ],
       "fragments": "VIP-наборы: доступ к Джеронимо начинается с VIP 7. Дальше осколки идут из VIP-сундуков и событий; универсальные мифические осколки тратят осознанно.",
       "quote": "Рейд начинается с того, кто идёт первым.",
-      "image": "/bmgla63/assets/img/heroes/gen-1-jeronimo.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-1-jeronimo.webp",
       "power": 78,
       "sortOrder": 10
     },
@@ -68,7 +68,7 @@
       ],
       "fragments": "7-й день входа, разведка Маяка, наборы героев и Зал героев — собственные осколки доступны бесплатно.",
       "quote": "Снежок побольше — и все замолчали.",
-      "image": "/bmgla63/assets/img/heroes/gen-1-molly.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-1-molly.webp",
       "power": 72,
       "sortOrder": 20
     },
@@ -108,7 +108,7 @@
       ],
       "fragments": "Открывается после первой внутриигровой покупки; дальше осколки идут из VIP-наборов и ограниченных ранних источников.",
       "quote": "Медведь чувствует страх раньше хозяина.",
-      "image": "/bmgla63/assets/img/heroes/gen-1-natalia.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-1-natalia.webp",
       "power": 75,
       "sortOrder": 30
     },
@@ -144,7 +144,7 @@
       ],
       "fragments": "Колесо удачи, ежедневные предложения и другие источники осколков 1-го поколения. Универсальные мифические осколки на него обычно не тратят.",
       "quote": "Гвоздь, доска и расчёт — вот и весь бастион.",
-      "image": "/bmgla63/assets/img/heroes/gen-1-zinman.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-1-zinman.webp",
       "power": 45,
       "sortOrder": 40
     },
@@ -180,7 +180,7 @@
       ],
       "fragments": "Зал героев, ежедневные предложения, позднее — задания Маяка.",
       "quote": "Сеть важнее выстрела: выстрел не догонит.",
-      "image": "/bmgla63/assets/img/heroes/gen-2-alonso.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-2-alonso.webp",
       "power": 88,
       "sortOrder": 50
     },
@@ -216,7 +216,7 @@
       ],
       "fragments": "Колесо удачи 2-го поколения, позже — общие источники мифических осколков.",
       "quote": "Огонь чистит быстрее метели.",
-      "image": "/bmgla63/assets/img/heroes/gen-2-flint.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-2-flint.webp",
       "power": 80,
       "sortOrder": 60
     },
@@ -252,7 +252,7 @@
       ],
       "fragments": "Король ледяного поля, Сила государства, ежедневные предложения.",
       "quote": "Сначала перевязать, потом геройствовать.",
-      "image": "/bmgla63/assets/img/heroes/gen-2-philly.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-2-philly.webp",
       "power": 62,
       "sortOrder": 70
     },
@@ -288,7 +288,7 @@
       ],
       "fragments": "Король ледяного поля, Сила государства, ежедневные предложения.",
       "quote": "Закон один: бей туда, где уже больно.",
-      "image": "/bmgla63/assets/img/heroes/gen-3-greg.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-3-greg.webp",
       "power": 90,
       "sortOrder": 80
     },
@@ -324,7 +324,7 @@
       ],
       "fragments": "Колесо удачи и ежедневные предложения 3-го поколения.",
       "quote": "Карта ляжет — и бой решится.",
-      "image": "/bmgla63/assets/img/heroes/gen-3-mia.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-3-mia.webp",
       "power": 84,
       "sortOrder": 90
     },
@@ -360,7 +360,7 @@
       ],
       "fragments": "Зал героев и ежедневные предложения третьего поколения.",
       "quote": "Строй держится не силой, а расчётом.",
-      "image": "/bmgla63/assets/img/heroes/gen-3-logan.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-3-logan.webp",
       "power": 68,
       "sortOrder": 100
     },
@@ -396,7 +396,7 @@
       ],
       "fragments": "Король ледяного поля, Сила государства, ежедневные предложения.",
       "quote": "Щит держит не рука, а решение.",
-      "image": "/bmgla63/assets/img/heroes/gen-4-ahmose.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-4-ahmose.webp",
       "power": 74,
       "sortOrder": 110
     },
@@ -436,7 +436,7 @@
       ],
       "fragments": "Колесо удачи четвёртого поколения.",
       "quote": "Песня должна звучать ровно — даже под огнём.",
-      "image": "/bmgla63/assets/img/heroes/gen-4-lynn.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-4-lynn.webp",
       "power": 86,
       "sortOrder": 120
     },
@@ -472,7 +472,7 @@
       ],
       "fragments": "Зал героев и ежедневные предложения четвёртого поколения.",
       "quote": "Тень приходит раньше, чем шаг.",
-      "image": "/bmgla63/assets/img/heroes/gen-4-reina.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-4-reina.webp",
       "power": 82,
       "sortOrder": 130
     },
@@ -508,7 +508,7 @@
       ],
       "fragments": "Колесо удачи, Зал героев, ежедневные предложения и универсальные мифические фрагменты.",
       "quote": "Держи удар — остальное сделают руки.",
-      "image": "/bmgla63/assets/img/heroes/gen-5-hector.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-5-hector.webp",
       "power": 84,
       "sortOrder": 140
     },
@@ -544,7 +544,7 @@
       ],
       "fragments": "Король ледяного поля, Сила государства, ежедневные предложения, универсальные мифические фрагменты.",
       "quote": "Граната решает спор быстрее аргумента.",
-      "image": "/bmgla63/assets/img/heroes/gen-5-norah.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-5-norah.webp",
       "power": 86,
       "sortOrder": 150
     },
@@ -580,7 +580,7 @@
       ],
       "fragments": "Зал героев, ежедневные предложения и универсальные мифические фрагменты.",
       "quote": "Один залп — и разговор окончен.",
-      "image": "/bmgla63/assets/img/heroes/gen-5-gwen.svg",
+      "image": "/bmgla63/assets/img/heroes/gen-5-gwen.webp",
       "power": 90,
       "sortOrder": 160
     }

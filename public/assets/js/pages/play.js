@@ -23,21 +23,21 @@
     backBtn.href = '/library';
     gamePageBtn.href = `/game/${encodeURIComponent(game.slug)}`;
 
-    /* allow-same-origin нужен и внешним играм: иначе у них не работает localStorage,
-       а значит не сохраняются ник, уровень и рейтинг */
+    /* внешняя игра открывается на своём сайте — здесь только переадресация */
     const isExternal = Boolean(game.gameUrl && game.gameUrl.startsWith('http'));
-    const sandbox = 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms allow-downloads allow-fullscreen';
-    frame.setAttribute('sandbox', sandbox);
-    frame.setAttribute('allow', 'fullscreen; autoplay; clipboard-write');
-    frame.setAttribute('src', isExternal ? game.gameUrl : game.playUrl);
-
-    /* внешняя игра может запрещать встраивание — тогда остаётся новая вкладка */
     if (isExternal) {
-      const extBtn = document.getElementById('externalBtn');
-      extBtn.href = game.gameUrl;
-      extBtn.style.display = '';
-      subEl.textContent = `${game.genre} · ${game.author} · онлайн`;
+      subEl.textContent = `${game.genre} · ${game.author} · на сайте игры`;
+      loading.innerHTML = `<div class="player-error">
+        <h3 style="margin-bottom:10px">Открываем игру на её сайте</h3>
+        <p class="muted" style="font-size:13px">Онлайн-режим и рейтинг работают там. Если переход не начался — нажмите кнопку.</p>
+        <a class="btn btn-emerald mt-2" href="${BM.esc(game.gameUrl)}">Перейти к игре</a>
+      </div>`;
+      location.replace(game.gameUrl);
+      return;
     }
+    frame.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-modals allow-forms allow-downloads allow-fullscreen');
+    frame.setAttribute('allow', 'fullscreen; autoplay; clipboard-write');
+    frame.setAttribute('src', game.playUrl);
 
     // учёт запуска
     BM.api(`/api/games/${game.slug}/play`, { method: 'POST' }).catch(() => {});

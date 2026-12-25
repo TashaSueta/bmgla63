@@ -37,7 +37,7 @@ export const DEFAULT_SECTIONS = [
   },
   {
     key: 'promo', kind: 'block', title: '', eyebrow: '',
-    visible: 1, sortOrder: 40, builtin: 1
+    visible: 1, sortOrder: 100, builtin: 1
   },
   {
     key: 'chat', kind: 'block', title: 'Чат станции', eyebrow: 'Живой эфир',

@@ -59,7 +59,9 @@
       .split(/\n{2,}/).map((p) => `<p>${BM.esc(p).replace(/\n/g, '<br>')}</p>`).join('');
 
     /* действия */
-    const playUrl = game.gameUrl && game.gameUrl.startsWith('http') ? game.gameUrl : game.playUrl;
+    /* внешняя игра (мини-игры Таши) открывается на своём сайте в новой вкладке */
+    const isExternal = Boolean(game.gameUrl && game.gameUrl.startsWith('http'));
+    const playUrl = isExternal ? game.gameUrl : game.playUrl;
     const favButton = BM.static ? '' : `
         <button class="btn btn-ghost btn-lg" id="favBtn">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.4-7-9.3A4.1 4.1 0 0112 8a4.1 4.1 0 017 2.7C19 15.6 12 20 12 20z"/></svg>
@@ -67,12 +69,18 @@
         </button>`;
     document.getElementById('actionRow').innerHTML = `
       <div class="game-actions">
-        <button class="btn btn-emerald btn-lg" id="playBtn">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          ИГРАТЬ
-        </button>
+        ${isExternal
+          ? `<a class="btn btn-emerald btn-lg" href="${BM.esc(playUrl)}" target="_blank" rel="noopener noreferrer">
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+               ИГРАТЬ
+             </a>`
+          : `<button class="btn btn-emerald btn-lg" id="playBtn">
+               <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+               ИГРАТЬ
+             </button>`}
         ${favButton}
-      </div>`;
+      </div>
+      ${isExternal ? '<p class="dim mt-2" style="font-size:12.5px">Игра откроется на сайте игры в новой вкладке — там же работают онлайн-режим и общий рейтинг.</p>' : ''}`;
 
     if (BM.static) {
       document.getElementById('actionRow').insertAdjacentHTML('beforeend', BM.staticNoteHtml(
@@ -80,9 +88,12 @@
       ));
     }
 
-    document.getElementById('playBtn').addEventListener('click', () => {
-      location.href = `/bmgla63/play/${encodeURIComponent(game.slug)}`;
-    });
+    const playBtn = document.getElementById('playBtn');
+    if (playBtn) {
+      playBtn.addEventListener('click', () => {
+        location.href = `/bmgla63/play/${encodeURIComponent(game.slug)}`;
+      });
+    }
 
     const favBtn = document.getElementById('favBtn');
     if (favBtn) favBtn.addEventListener('click', async () => {
@@ -135,6 +146,8 @@
     const shots = document.getElementById('screenshots');
     if (game.screenshots && game.screenshots.length) {
       shots.innerHTML = `<div class="screenshots">${game.screenshots.map((s) => `<div class="screenshot"><img src="${BM.esc(s)}" alt="Скриншот ${BM.esc(game.title)}" loading="lazy"></div>`).join('')}</div>`;
+    } else if (isExternal) {
+      shots.innerHTML = '<div class="notice emerald">Игра открывается на отдельном сайте — нажмите «ИГРАТЬ» выше. Внутри нашего сайта она не запускается.</div>';
     } else {
       const canInline = game.gameUrl && game.gameUrl.startsWith('/bmgla63/play/');
       shots.innerHTML = canInline

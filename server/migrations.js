@@ -9,6 +9,7 @@ import { syncHeroes, removeLegacyHeroes, LEGACY_TASHA_GAMES } from './heroes-sto
 import { OLD_CONTACT_DEFAULTS } from './contacts.js';
 import { tashaGames } from './minigames-tasha.js';
 import { searchBlob } from './search.js';
+import { heroes } from './heroes-data.js';
 
 function insertTeam() {
   team.forEach((t, i) => {
@@ -79,6 +80,30 @@ export function runMigrations() {
         searchBlob({ ...g, tags: JSON.stringify(g.tags || []) }),
         g.plays || 0, g.rating_sum || 0, g.rating_count || 0, stamp, stamp
       );
+    }
+  });
+
+  /* 7. «Зарегистрируйся на данном сайте» — в самый низ главной */
+  seedOnce('migrations', 'promo-block-bottom', () => {
+    const promo = get("SELECT sort_order FROM site_sections WHERE key = 'promo'");
+    const maxOrder = get("SELECT MAX(sort_order) AS m FROM site_sections WHERE kind = 'block' AND key <> 'promo'");
+    if (promo && maxOrder?.m != null && Number(promo.sort_order) < Number(maxOrder.m)) {
+      run("UPDATE site_sections SET sort_order = ? WHERE key = 'promo'", Number(maxOrder.m) + 10);
+    }
+  });
+
+  /* 8. Рекомендуемые — только две мини-игры Таши */
+  seedOnce('migrations', 'featured-tasha-only', () => {
+    const slugs = tashaGames.map((g) => g.slug);
+    const marks = slugs.map(() => '?').join(', ');
+    run(`UPDATE games SET featured = CASE WHEN slug IN (${marks}) THEN 1 ELSE 0 END`, ...slugs);
+  });
+
+  /* 9. Портреты героев — настоящие картинки героев вместо заглушек */
+  seedOnce('migrations', 'hero-portraits-v2', () => {
+    for (const h of heroes) {
+      if (!h.image) continue;
+      run('UPDATE heroes SET image = ? WHERE name = ?', h.image, h.name);
     }
   });
 

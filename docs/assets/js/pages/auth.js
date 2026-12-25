@@ -10,9 +10,14 @@
     const box = document.querySelector('.auth-form') || form.parentElement;
     const isRegister = form.dataset.mode !== 'login';
     box.innerHTML = `
-      <h1>${isRegister ? 'Регистрация' : 'Вход'} скоро появится</h1>
-      <p class="sub">Мы доделываем аккаунты и личный кабинет — раздел ещё в разработке.</p>
-      ${BM.staticNoteHtml('Вход, регистрация и личный кабинет — функционал в разработке. Мы сообщим, когда он заработает.')}
+      <h1>${isRegister ? 'Регистрация' : 'Вход'}</h1>
+      <div class="soon-banner" role="status">
+        <span class="soon-banner-icon" aria-hidden="true">⚠️</span>
+        <div>
+          <strong>Функционал в разработке</strong>
+          <p>Вход, регистрация и личный кабинет пока не работают — мы доделываем аккаунты. Игры, гайды и новости доступны без регистрации.</p>
+        </div>
+      </div>
       <div class="flex gap-2 wrap mt-3">
         <a class="btn btn-emerald" href="/bmgla63/library">В библиотеку игр</a>
         <a class="btn btn-ghost" href="/bmgla63/">На главную</a>

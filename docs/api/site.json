@@ -113,22 +113,6 @@
       "builtin": true
     },
     {
-      "id": 11,
-      "key": "promo",
-      "kind": "block",
-      "title": "",
-      "subtitle": "",
-      "eyebrow": "",
-      "body": "",
-      "href": "",
-      "linkHref": "",
-      "linkLabel": "",
-      "visible": true,
-      "inNav": false,
-      "sortOrder": 40,
-      "builtin": true
-    },
-    {
       "id": 5,
       "key": "nav-heroes",
       "kind": "nav",
@@ -238,6 +222,22 @@
       "visible": true,
       "inNav": false,
       "sortOrder": 90,
+      "builtin": true
+    },
+    {
+      "id": 11,
+      "key": "promo",
+      "kind": "block",
+      "title": "",
+      "subtitle": "",
+      "eyebrow": "",
+      "body": "",
+      "href": "",
+      "linkHref": "",
+      "linkLabel": "",
+      "visible": true,
+      "inNav": false,
+      "sortOrder": 100,
       "builtin": true
     }
   ],

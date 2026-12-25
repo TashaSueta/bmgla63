@@ -5,12 +5,8 @@
 
   /* На GitHub Pages отправлять некуда — прячем форму и показываем пояснение. */
   if (BM.static) {
-    if (form) {
-      form.insertAdjacentHTML('beforebegin', BM.staticNoteHtml(
-        'Форма обратной связи — функционал в разработке. Пока можно прочитать правила и ответы администрации.'
-      ));
-      form.remove();
-    }
+    /* плашка «данный функционал в разработке» уже стоит в разметке */
+    if (form) form.remove();
     return;
   }
   const errBox = document.getElementById('contactError');
