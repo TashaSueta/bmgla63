@@ -72,6 +72,82 @@
   };
   BM.setNewYear(BM.newyear, { save: false });
 
+  /* ---------- светлая и тёмная тема ---------- */
+  const THEME_KEY = 'bm-theme';
+  BM.theme = (() => {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      return saved === 'light' ? 'light' : 'dark';
+    } catch { return 'dark'; }
+  })();
+
+  BM.setTheme = function (value, { save = true } = {}) {
+    BM.theme = value === 'light' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = BM.theme;
+    document.querySelectorAll('[data-theme-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(BM.theme === 'light'));
+      btn.setAttribute('title', BM.theme === 'light' ? 'Сейчас светлая тема — включить тёмную' : 'Сейчас тёмная тема — включить светлую');
+      const icon = btn.querySelector('.theme-icon');
+      if (icon) icon.textContent = BM.theme === 'light' ? '🌙' : '☀️';
+      const label = btn.querySelector('.theme-label');
+      if (label) label.textContent = BM.theme === 'light' ? 'Светлая тема' : 'Тёмная тема';
+    });
+    if (save) {
+      try { localStorage.setItem(THEME_KEY, BM.theme); } catch {}
+    }
+  };
+  BM.setTheme(BM.theme, { save: false });
+
+  /* ---------- ёлочка под «Новостями дня» ---------- */
+  const NYTREE_KEY = 'bm-nytree';
+  BM.nyTree = (() => {
+    try {
+      const saved = localStorage.getItem(NYTREE_KEY);
+      return saved === null ? true : saved === '1';
+    } catch { return true; }
+  })();
+
+  BM.setNyTree = function (on, { save = true } = {}) {
+    BM.nyTree = Boolean(on);
+    document.documentElement.dataset.nytree = BM.nyTree ? 'on' : 'off';
+    document.querySelectorAll('[data-nytree]').forEach((el) => {
+      el.hidden = !BM.nyTree;
+    });
+    document.querySelectorAll('[data-nytree-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(BM.nyTree));
+      btn.classList.toggle('is-on', BM.nyTree);
+      btn.setAttribute('title', BM.nyTree ? 'Спрятать ёлочку' : 'Показать ёлочку');
+    });
+    if (save) {
+      try { localStorage.setItem(NYTREE_KEY, BM.nyTree ? '1' : '0'); } catch {}
+    }
+  };
+  BM.setNyTree(BM.nyTree, { save: false });
+
+  /* Переключатели темы, ёлочки и новогоднего стиля ловим один раз на документе:
+     шапка и мобильное меню перерисовываются, и обработчики не должны дублироваться. */
+  if (!BM.togglesBound) {
+    BM.togglesBound = true;
+    document.addEventListener('click', (e) => {
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target) return;
+      if (target.closest('[data-theme-toggle]')) {
+        BM.setTheme(BM.theme === 'light' ? 'dark' : 'light');
+        BM.toast(BM.theme === 'light' ? 'Светлая тема включена' : 'Тёмная тема включена');
+        return;
+      }
+      if (target.closest('[data-nytree-toggle]')) {
+        BM.setNyTree(!BM.nyTree);
+        BM.toast(BM.nyTree ? 'Ёлочка на месте' : 'Ёлочка спрятана');
+        return;
+      }
+      if (target.closest('[data-newyear-toggle]')) {
+        BM.setNewYear(!BM.newyear);
+        BM.toast(BM.newyear ? 'Новогодний стиль включён' : 'Новогодний стиль выключен');
+      }
+    });
+  }
+
   /* снежинки поверх страницы рисуем один раз */
   BM.initSnow = function () {
     if (document.querySelector('.ny-snow')) return;
@@ -288,6 +364,11 @@
           </a>
           <nav class="nav" aria-label="Основная навигация">${navHTML}</nav>
           <div class="header-actions">
+            <button class="btn btn-ghost btn-icon theme-toggle" data-theme-toggle
+                    aria-pressed="${BM.theme === 'light'}" aria-label="Переключить тему"
+                    title="Тема сайта">
+              <span class="theme-icon" aria-hidden="true">${BM.theme === 'light' ? '🌙' : '☀️'}</span>
+            </button>
             <button class="btn btn-ghost btn-icon newyear-toggle" data-newyear-toggle
                     aria-pressed="${BM.newyear}" aria-label="Новогоднее оформление"
                     title="Новогоднее оформление: ${BM.newyear ? 'включено' : 'выключено'}">
@@ -310,6 +391,10 @@
           <input type="search" name="search" placeholder="Поиск: игра, гайд…" aria-label="Поиск по сайту" autocomplete="off">
           <div class="search-suggest" role="listbox" hidden></div>
         </form>
+        <button class="btn btn-ghost newyear-toggle-row" data-theme-toggle aria-pressed="${BM.theme === 'light'}">
+          <span class="theme-icon" aria-hidden="true">${BM.theme === 'light' ? '🌙' : '☀️'}</span>
+          <span class="theme-label">${BM.theme === 'light' ? 'Светлая тема' : 'Тёмная тема'}</span>
+        </button>
         <button class="btn btn-ghost newyear-toggle-row" data-newyear-toggle aria-pressed="${BM.newyear}">
           <span class="ny-icon" aria-hidden="true">🎄</span>
           <span class="ny-label">${BM.newyear ? 'Новогодний стиль включён' : 'Новогодний стиль выключен'}</span>
@@ -366,14 +451,6 @@
     };
     document.getElementById('logoutBtn')?.addEventListener('click', logout);
     document.getElementById('logoutMobile')?.addEventListener('click', logout);
-
-    // подсказки поиска
-    document.querySelectorAll('[data-newyear-toggle]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        BM.setNewYear(!BM.newyear);
-        BM.toast(BM.newyear ? 'Новогодний стиль включён' : 'Новогодний стиль выключен');
-      });
-    });
 
     document.querySelectorAll('.search').forEach((form) => BM.bindSearch(form));
 

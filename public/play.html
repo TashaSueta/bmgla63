@@ -8,7 +8,14 @@
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/app.css">
+  <script>
+    /* тема и ёлочка применяются до отрисовки — без мигания */
+    try {
+      if (localStorage.getItem('bm-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      if (localStorage.getItem('bm-nytree') === '0') document.documentElement.dataset.nytree = 'off';
+    } catch (e) {}
+  </script>
+<link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body class="playing">
   <div class="player-shell">

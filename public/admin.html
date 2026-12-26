@@ -10,7 +10,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/app.css">
+  <script>
+    /* тема и ёлочка применяются до отрисовки — без мигания */
+    try {
+      if (localStorage.getItem('bm-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      if (localStorage.getItem('bm-nytree') === '0') document.documentElement.dataset.nytree = 'off';
+    } catch (e) {}
+  </script>
+<link rel="stylesheet" href="/assets/css/app.css">
 </head>
 <body>
   <div id="header-slot"></div>

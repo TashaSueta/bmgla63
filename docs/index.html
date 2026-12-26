@@ -13,7 +13,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/bmgla63/assets/css/app.css">
+  <script>
+    /* тема и ёлочка применяются до отрисовки — без мигания */
+    try {
+      if (localStorage.getItem('bm-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      if (localStorage.getItem('bm-nytree') === '0') document.documentElement.dataset.nytree = 'off';
+    } catch (e) {}
+  </script>
+<link rel="stylesheet" href="/bmgla63/assets/css/app.css">
 </head>
 <body>
   <div id="header-slot"></div>
@@ -72,6 +79,28 @@
               <span>каждый день</span>
             </div>
           </aside>
+
+          <div class="ny-tree-block">
+            <button class="ny-tree-toggle" data-nytree-toggle aria-pressed="true"
+                    aria-label="Ёлочка" title="Спрятать ёлочку">
+              <span aria-hidden="true">🎄</span>
+            </button>
+
+            <div class="ny-tree" data-nytree aria-hidden="true">
+              <span class="ny-tree-star">★</span>
+              <span class="ny-tree-tier ny-tree-tier-1"></span>
+              <span class="ny-tree-tier ny-tree-tier-2"></span>
+              <span class="ny-tree-tier ny-tree-tier-3"></span>
+              <span class="ny-tree-snow"></span>
+              <span class="ny-tree-trunk"></span>
+              <span class="ny-tree-light ny-tree-light-1"></span>
+              <span class="ny-tree-light ny-tree-light-2"></span>
+              <span class="ny-tree-light ny-tree-light-3"></span>
+              <span class="ny-tree-light ny-tree-light-4"></span>
+              <span class="ny-tree-light ny-tree-light-5"></span>
+              <span class="ny-tree-glow"></span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="container">

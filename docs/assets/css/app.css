@@ -604,13 +604,13 @@ p:last-child { margin-bottom: 0; }
 .hero-aside {
   position: absolute;
   right: 0;
-  top: 78px;
+  top: 72px;
   z-index: 2;
   width: min(310px, 30vw);
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 20px;
+  gap: 14px;
   pointer-events: none;
 }
 .hero-aside .hero-temp { position: static; text-align: right; }
@@ -2476,3 +2476,324 @@ html.newyear .ny-snow span:nth-child(5n) { filter: blur(0.6px); opacity: calc(va
   html.newyear .ny-garland { animation: none; }
   html.newyear .daily::before { animation: none; opacity: 0.18; }
 }
+
+/* ---------- ёлочка под «Новостями дня» ---------- */
+.ny-tree-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  pointer-events: auto;
+}
+.ny-tree-toggle {
+  width: 30px; height: 30px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  border: 1px solid rgba(242, 181, 68, 0.35);
+  background: rgba(12, 20, 17, 0.7);
+  color: #f2b544;
+  font-size: 15px; line-height: 1;
+  cursor: pointer;
+  transition: 0.2s var(--ease);
+  backdrop-filter: blur(6px);
+}
+.ny-tree-toggle:hover { transform: translateY(-1px) scale(1.06); border-color: rgba(242, 181, 68, 0.7); }
+.ny-tree-toggle.is-on {
+  border-color: rgba(242, 181, 68, 0.75);
+  box-shadow: 0 0 16px rgba(242, 181, 68, 0.35);
+  background: rgba(30, 22, 8, 0.85);
+}
+.ny-tree-toggle[aria-pressed="false"] { opacity: 0.55; filter: grayscale(0.6); }
+
+.ny-tree {
+  position: relative;
+  width: 108px; height: 112px;
+  filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.45));
+  animation: nyTreeSway 6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+.ny-tree[hidden] { display: none; }
+html[data-nytree="off"] .ny-tree { display: none; }
+@keyframes nyTreeSway {
+  0%, 100% { transform: rotate(-1.2deg); }
+  50% { transform: rotate(1.2deg); }
+}
+
+/* ярусы ёлки */
+.ny-tree-tier {
+  position: absolute; left: 50%;
+  transform: translateX(-50%);
+  border-radius: 4px;
+  background: linear-gradient(160deg, #2f9e6f, #17694a 60%, #0d4b34);
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  box-shadow: inset 0 -6px 12px rgba(0, 0, 0, 0.35);
+}
+.ny-tree-tier-1 { top: 6px; width: 50px; height: 38px; }
+.ny-tree-tier-2 { top: 34px; width: 74px; height: 42px; }
+.ny-tree-tier-3 { top: 66px; width: 96px; height: 36px; }
+.ny-tree-tier::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(232, 248, 240, 0.55), transparent 45%);
+  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);
+  opacity: 0.5;
+}
+.ny-tree-star {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  font-size: 14px; line-height: 1;
+  color: #ffe9a8;
+  text-shadow: 0 0 10px rgba(255, 224, 130, 0.95), 0 0 22px rgba(242, 181, 68, 0.75);
+  animation: nyStar 2.6s ease-in-out infinite;
+}
+@keyframes nyStar {
+  0%, 100% { opacity: 0.75; transform: translateX(-50%) scale(0.9); }
+  50% { opacity: 1; transform: translateX(-50%) scale(1.12); }
+}
+.ny-tree-trunk {
+  position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: 12px; height: 12px; border-radius: 2px;
+  background: linear-gradient(180deg, #6b4a2a, #3d2a17);
+}
+.ny-tree-snow {
+  position: absolute; left: 50%; top: 66px; transform: translateX(-50%);
+  width: 92px; height: 9px;
+  background: radial-gradient(closest-side, rgba(240, 252, 248, 0.9), rgba(240, 252, 248, 0));
+  opacity: 0.55;
+  border-radius: 50%;
+}
+.ny-tree-glow {
+  position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%);
+  width: 118px; height: 22px;
+  background: radial-gradient(closest-side, rgba(62, 224, 165, 0.35), transparent 75%);
+  filter: blur(4px);
+}
+/* лампочки-огоньки */
+.ny-tree-light {
+  position: absolute;
+  width: 6px; height: 6px; border-radius: 50%;
+  background: #ffe9a8;
+  box-shadow: 0 0 8px 2px rgba(255, 224, 130, 0.85);
+  animation: nyLight 2.2s ease-in-out infinite;
+}
+.ny-tree-light-1 { top: 24px; left: 50%; animation-delay: 0s; }
+.ny-tree-light-2 { top: 46px; left: 32%; background: #ff9b8f; box-shadow: 0 0 8px 2px rgba(255, 120, 110, 0.8); animation-delay: 0.4s; }
+.ny-tree-light-3 { top: 50px; left: 66%; background: #a8e8ff; box-shadow: 0 0 8px 2px rgba(140, 220, 255, 0.8); animation-delay: 0.8s; }
+.ny-tree-light-4 { top: 74px; left: 26%; background: #b6ffdc; box-shadow: 0 0 8px 2px rgba(120, 255, 200, 0.8); animation-delay: 1.2s; }
+.ny-tree-light-5 { top: 80px; left: 70%; background: #ffd0e2; box-shadow: 0 0 8px 2px rgba(255, 160, 200, 0.8); animation-delay: 1.6s; }
+@keyframes nyLight {
+  0%, 100% { opacity: 0.35; transform: scale(0.8); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-tree, .ny-tree-star, .ny-tree-light { animation: none; }
+}
+@media (max-width: 1024px) {
+  .ny-tree-block { align-items: flex-start; }
+  .ny-tree { width: 96px; height: 108px; transform: scale(0.9); transform-origin: left top; }
+}
+
+/* ============================================================
+   Светлая тема (переключатель ☀️ / 🌙 рядом с поиском)
+   ============================================================ */
+html[data-theme="light"] {
+  --bg: #f3f8f5;
+  --bg-2: #ebf2ee;
+  --bg-3: #e2ece7;
+  --panel: rgba(9, 38, 28, 0.045);
+  --panel-2: rgba(9, 38, 28, 0.075);
+  --line: rgba(9, 38, 28, 0.13);
+  --line-strong: rgba(9, 38, 28, 0.24);
+  --ink: #0e2620;
+  --ink-2: #254238;
+  --muted: #536b62;
+  --dim: #6f877e;
+  --emerald: #12855f;
+  --emerald-soft: rgba(18, 133, 95, 0.12);
+  --emerald-deep: #0a5f43;
+  --ember: #c25a16;
+  --ember-soft: rgba(194, 90, 22, 0.12);
+  --ember-deep: #9d4409;
+  --shadow: 0 20px 50px -30px rgba(12, 40, 30, 0.35);
+  --shadow-hover: 0 26px 60px -28px rgba(12, 40, 30, 0.4), 0 0 0 1px rgba(18, 133, 95, 0.25);
+}
+
+html[data-theme="light"] body { background: var(--bg); color: var(--ink); }
+html[data-theme="light"] body::before {
+  background:
+    radial-gradient(900px 520px at 10% -10%, rgba(18, 133, 95, 0.13), transparent 65%),
+    radial-gradient(760px 520px at 92% 2%, rgba(194, 90, 22, 0.10), transparent 62%),
+    radial-gradient(1000px 700px at 50% 108%, rgba(18, 133, 95, 0.08), transparent 70%),
+    linear-gradient(180deg, #fbfdfc 0%, #eff5f2 55%, #e8f0ec 100%);
+}
+html[data-theme="light"] body::after { opacity: 0.16; }
+html[data-theme="light"] ::selection { background: rgba(18, 133, 95, 0.22); color: #06211a; }
+
+/* шапка, меню, поиск */
+html[data-theme="light"] .site-header {
+  background: rgba(251, 253, 252, 0.86);
+  box-shadow: 0 8px 26px rgba(12, 40, 30, 0.07);
+}
+html[data-theme="light"] .mobile-menu { background: rgba(251, 253, 252, 0.98); }
+html[data-theme="light"] .user-menu { background: #ffffff; }
+html[data-theme="light"] .user-menu a:hover,
+html[data-theme="light"] .user-menu button:hover { background: var(--panel-2); color: var(--ink); }
+html[data-theme="light"] .user-chip:hover { background: rgba(9, 38, 28, 0.06); }
+html[data-theme="light"] .search-suggest {
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 30px 60px -24px rgba(12, 40, 30, 0.28);
+}
+html[data-theme="light"] .input,
+html[data-theme="light"] .textarea,
+html[data-theme="light"] .search input { background: rgba(255, 255, 255, 0.8); }
+html[data-theme="light"] .input::placeholder,
+html[data-theme="light"] .textarea::placeholder { color: #90a29a; }
+html[data-theme="light"] .radio-strip {
+  background:
+    linear-gradient(90deg, rgba(194, 90, 22, 0.06), transparent 38%, transparent 62%, rgba(18, 133, 95, 0.06)),
+    rgba(255, 255, 255, 0.7);
+}
+html[data-theme="light"] .radio-inner,
+html[data-theme="light"] .game-rating,
+html[data-theme="light"] .game-badge { background: rgba(255, 255, 255, 0.82); border-color: var(--line-strong); }
+html[data-theme="light"] .game-badge.ember { background: rgba(255, 240, 228, 0.95); color: #a44a0f; }
+html[data-theme="light"] .game-badge.emerald { background: rgba(226, 250, 240, 0.95); color: #0d6b4d; }
+
+/* первый экран */
+html[data-theme="light"] .hero-bg { opacity: 0.38; filter: brightness(1.3) saturate(0.8); }
+html[data-theme="light"] .hero-canvas { opacity: 0.22; }
+html[data-theme="light"] .hero-fade {
+  background: linear-gradient(180deg, rgba(247, 251, 249, 0.42) 0%, rgba(245, 250, 247, 0.9) 48%, var(--bg) 100%);
+}
+html[data-theme="light"] .hero { border-bottom-color: var(--line); }
+html[data-theme="light"] .hero-title .outline {
+  -webkit-text-stroke-color: rgba(14, 38, 32, 0.72);
+  text-stroke-color: rgba(14, 38, 32, 0.72);
+}
+html[data-theme="light"] .hero-temp .value sup { color: var(--ember); }
+
+/* карточки и панели с тёмными подложками */
+html[data-theme="light"] .filters,
+html[data-theme="light"] .game-side-card,
+html[data-theme="light"] .contact-card,
+html[data-theme="light"] .table-wrap,
+html[data-theme="light"] .game-cover-lg { background: rgba(255, 255, 255, 0.72); }
+html[data-theme="light"] .filters,
+html[data-theme="light"] .game-side-card,
+html[data-theme="light"] .contact-card { box-shadow: 0 14px 34px -26px rgba(12, 40, 30, 0.4); }
+html[data-theme="light"] .account-head {
+  background: radial-gradient(600px 240px at 0% 0%, rgba(18, 133, 95, 0.1), transparent 65%), rgba(255, 255, 255, 0.75);
+}
+html[data-theme="light"] .promo-card {
+  border-color: rgba(194, 90, 22, 0.25);
+  background:
+    radial-gradient(600px 220px at 8% 0%, rgba(194, 90, 22, 0.1), transparent 65%),
+    radial-gradient(500px 240px at 92% 100%, rgba(18, 133, 95, 0.1), transparent 70%),
+    linear-gradient(135deg, #ffffff, #f4faf7);
+  box-shadow: 0 24px 54px -34px rgba(12, 40, 30, 0.55);
+}
+html[data-theme="light"] .game-hero-fade {
+  background: linear-gradient(180deg, rgba(243, 248, 245, 0.55), rgba(243, 248, 245, 0.92) 60%, var(--bg));
+}
+html[data-theme="light"] .hero-photo { background: #dfe9e4; }
+html[data-theme="light"] .hero-photo::after { background: linear-gradient(0deg, #eef5f2 2%, transparent 55%); }
+html[data-theme="light"] .hero-hover { background: rgba(243, 248, 245, 0.94); color: var(--ink); }
+html[data-theme="light"] .game-cover-lg { box-shadow: 0 30px 60px -40px rgba(12, 40, 30, 0.45); }
+html[data-theme="light"] .skeleton { background: linear-gradient(90deg, rgba(9, 38, 28, 0.06), rgba(9, 38, 28, 0.12), rgba(9, 38, 28, 0.06)); }
+
+/* окно «Новости дня» — кремовое */
+html[data-theme="light"] .hero-aside .daily {
+  border-color: rgba(194, 90, 22, 0.35);
+  background: linear-gradient(160deg, #fffdf6, #fff5e2);
+  box-shadow: 0 20px 44px -26px rgba(120, 70, 10, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.5) inset;
+}
+html[data-theme="light"] .daily::after {
+  background:
+    radial-gradient(rgba(160, 110, 30, 0.08) 1px, transparent 1px),
+    linear-gradient(170deg, rgba(255, 253, 247, 0.96), rgba(255, 245, 228, 0.98));
+  background-size: 20px 20px, auto;
+}
+html[data-theme="light"] .daily-text { color: #4a3410; text-shadow: none; }
+html[data-theme="light"] .daily-name { color: #a75a12; text-shadow: none; }
+html[data-theme="light"] .daily-by,
+html[data-theme="light"] .daily-foot { color: #8a6a33; }
+html[data-theme="light"] .daily-title {
+  background: linear-gradient(90deg, #a75a12, #d08a1d 55%, #a75a12);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+html[data-theme="light"] .ny-tree-toggle { background: rgba(255, 255, 255, 0.85); border-color: rgba(194, 90, 22, 0.35); }
+html[data-theme="light"] .ny-tree-toggle.is-on { background: #fff7e6; }
+html[data-theme="light"] .ny-tree { filter: drop-shadow(0 10px 18px rgba(30, 70, 55, 0.3)); }
+
+/* игровой режим */
+html[data-theme="light"] .player-shell,
+html[data-theme="light"] .player-frame,
+html[data-theme="light"] .player-loading { background: #eef4f1; }
+html[data-theme="light"] .player-bar { background: rgba(252, 254, 253, 0.94); border-bottom-color: var(--line); }
+html[data-theme="light"] .player-controls { background: rgba(255, 255, 255, 0.97); }
+
+/* формы, кнопки, уведомления */
+html[data-theme="light"] .toast { background: #ffffff; box-shadow: 0 18px 40px -22px rgba(12, 40, 30, 0.45); }
+html[data-theme="light"] .soon-banner {
+  background: linear-gradient(135deg, rgba(255, 214, 140, 0.55), rgba(255, 240, 214, 0.65) 55%, rgba(180, 240, 214, 0.55));
+  color: #5a3d0c;
+}
+html[data-theme="light"] .soon-banner strong { color: #8a5306; }
+html[data-theme="light"] .soon-banner p { color: #5a3d0c; }
+html[data-theme="light"] .soon-banner a { color: #0a6f4f; }
+html[data-theme="light"] .static-note { background: rgba(9, 38, 28, 0.04); }
+
+/* чат, док-панель, редактор, скроллбар — под светлый фон */
+html[data-theme="light"] ::-webkit-scrollbar-track { background: #e7efeb; }
+html[data-theme="light"] ::-webkit-scrollbar-thumb { background: #c3d5cd; }
+html[data-theme="light"] .chat-shell { background: rgba(255, 255, 255, 0.78); }
+html[data-theme="light"] .chat-bubble { background: rgba(9, 38, 28, 0.055); }
+html[data-theme="light"] .chat-msg.mine .chat-bubble { background: rgba(18, 133, 95, 0.12); }
+html[data-theme="light"] .chat-composer { background: rgba(9, 38, 28, 0.035); }
+html[data-theme="light"] .editor,
+html[data-theme="light"] .editor-head,
+html[data-theme="light"] .editor-foot { background: #ffffff; color: var(--ink); }
+html[data-theme="light"] .dock-toggle {
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 16px 34px -20px rgba(12, 40, 30, 0.4);
+}
+html[data-theme="light"] .dock-panel {
+  background: rgba(255, 255, 255, 0.97);
+  box-shadow: 0 26px 62px -28px rgba(12, 40, 30, 0.35);
+}
+html[data-theme="light"] .fav-btn { color: rgba(240, 250, 246, 0.92); }
+html[data-theme="light"] .switch span { background: rgba(9, 38, 28, 0.16); }
+html[data-theme="light"] .switch span::after { background: #ffffff; }
+
+/* новогодняя подсветка в светлой теме мягче */
+html[data-theme="light"].newyear body {
+  background-image:
+    radial-gradient(60% 38% at 50% -6%, rgba(255, 196, 92, 0.28), transparent 68%),
+    radial-gradient(45% 30% at 100% 100%, rgba(18, 133, 95, 0.1), transparent 70%),
+    radial-gradient(45% 30% at 0% 88%, rgba(232, 70, 90, 0.08), transparent 72%);
+}
+html[data-theme="light"].newyear .hero::after {
+  background:
+    radial-gradient(75% 55% at 82% -4%, rgba(255, 206, 120, 0.35), transparent 62%),
+    radial-gradient(50% 40% at 6% 100%, rgba(18, 133, 95, 0.12), transparent 70%);
+}
+html[data-theme="light"] .ny-snow span {
+  background: radial-gradient(circle at 35% 35%, #ffffff, rgba(226, 244, 255, 0.75) 60%, rgba(200, 226, 240, 0.35));
+  opacity: calc(var(--o) * 0.9);
+}
+
+/* фото-блоки остаются тёмными: текст на них светлый */
+html[data-theme="light"] .auth-side h2,
+html[data-theme="light"] .news-feature h2,
+html[data-theme="light"] .news-feature h3 { color: #ffffff; }
+html[data-theme="light"] .auth-side .muted,
+html[data-theme="light"] .news-feature p,
+html[data-theme="light"] .news-feature .muted { color: rgba(236, 247, 242, 0.82); }
+html[data-theme="light"] .auth-side .hero-eyebrow span,
+html[data-theme="light"] .news-feature .eyebrow { color: #8ff3cb; }
+html[data-theme="light"] .news-feature .news-tag { color: #d8f7ea; }
+html[data-theme="light"] .hero-element { background: rgba(255, 255, 255, 0.82); border-color: var(--line-strong); }
+
+/* кнопка переключения темы */
+.theme-toggle .theme-icon { font-size: 15px; line-height: 1; }
+.theme-toggle[aria-pressed="true"] { border-color: rgba(242, 181, 68, 0.45); background: rgba(242, 181, 68, 0.1); }
