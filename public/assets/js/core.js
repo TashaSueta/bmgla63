@@ -301,6 +301,7 @@
             </button>
           </div>
         </div>
+        <div class="ny-garland" aria-hidden="true"></div>
       </header>
 
       <div class="mobile-menu" id="mobileMenu">

@@ -138,6 +138,11 @@ export function runMigrations() {
     }
   });
 
+  /* 13. Аватар основателя в разделе «Администрация» */
+  seedOnce('migrations', 'team-avatar-tasha', () => {
+    run("UPDATE team SET avatar = ? WHERE name = 'Tasha Sueta'", '/assets/img/team/tasha-sueta.jpg');
+  });
+
   /* всё, что могло остаться от старых сборок, подчищаем без отметки */
   for (const slug of LEGACY_TASHA_GAMES) run('DELETE FROM games WHERE slug = ?', slug);
 }

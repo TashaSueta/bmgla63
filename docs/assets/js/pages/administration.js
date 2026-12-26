@@ -17,7 +17,7 @@
     };
     grid.innerHTML = team.map((m) => `
       <article class="team-card reveal">
-        <div class="team-avatar">${avatarHtml(m)}</div>
+        <div class="team-avatar ${String(m.role || '').includes('Основатель') ? 'team-avatar--founder' : ''}">${avatarHtml(m)}</div>
         <h3 style="font-size:1.05rem">${BM.esc(m.name)}</h3>
         <div class="team-role">${BM.esc(m.role)}</div>
         ${m.description ? `<p class="team-desc">${BM.esc(m.description)}</p>` : ''}

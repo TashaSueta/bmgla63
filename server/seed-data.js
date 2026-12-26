@@ -554,6 +554,7 @@ export const team = [
   {
     name: 'Tasha Sueta', role: 'Основатель платформы',
     contact: '',
+    avatar: '/assets/img/team/tasha-sueta.jpg',
     description: 'Придумала данный сайт, создала некоторые мини-игры и до сих пор лично проверяет каждую новую игру перед публикацией.'
   },
   {
