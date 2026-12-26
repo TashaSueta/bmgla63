@@ -2515,6 +2515,8 @@ html.newyear .ny-snow span:nth-child(5n) { filter: blur(0.6px); opacity: calc(va
 }
 .ny-tree[hidden] { display: none; }
 html[data-nytree="off"] .ny-tree { display: none; }
+/* страховка: hidden на самом корне не должен гасить всю страницу */
+html[hidden] { display: block !important; }
 @keyframes nyTreeSway {
   0%, 100% { transform: rotate(-1.2deg); }
   50% { transform: rotate(1.2deg); }

@@ -110,7 +110,8 @@
   BM.setNyTree = function (on, { save = true } = {}) {
     BM.nyTree = Boolean(on);
     document.documentElement.dataset.nytree = BM.nyTree ? 'on' : 'off';
-    document.querySelectorAll('[data-nytree]').forEach((el) => {
+    document.querySelectorAll('[data-nytree-target]').forEach((el) => {
+      if (el === document.documentElement) return;
       el.hidden = !BM.nyTree;
     });
     document.querySelectorAll('[data-nytree-toggle]').forEach((btn) => {
