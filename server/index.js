@@ -58,6 +58,7 @@ const PAGE_MAP = {
   '/guides': 'guides.html',
   '/heroes': 'heroes.html',
   '/administration': 'administration.html',
+  '/calculators': 'calculators.html',
   '/contacts': 'contacts.html',
   '/login': 'login.html',
   '/register': 'register.html',

@@ -21,6 +21,22 @@
     "sections": [
       {
         "id": 1,
+        "key": "nav-calculators",
+        "kind": "nav",
+        "title": "Посчитаем за вас",
+        "subtitle": "",
+        "eyebrow": "",
+        "body": "",
+        "href": "/bmgla63/calculators",
+        "linkHref": "",
+        "linkLabel": "",
+        "visible": true,
+        "inNav": true,
+        "sortOrder": 5,
+        "builtin": true
+      },
+      {
+        "id": 2,
         "key": "nav-home",
         "kind": "nav",
         "title": "Главная",
@@ -36,7 +52,7 @@
         "builtin": true
       },
       {
-        "id": 8,
+        "id": 9,
         "key": "recent",
         "kind": "block",
         "title": "Недавно играли",
@@ -52,7 +68,7 @@
         "builtin": true
       },
       {
-        "id": 2,
+        "id": 3,
         "key": "nav-library",
         "kind": "nav",
         "title": "Библиотека игр",
@@ -68,7 +84,7 @@
         "builtin": true
       },
       {
-        "id": 9,
+        "id": 10,
         "key": "news",
         "kind": "block",
         "title": "Новости дня",
@@ -84,7 +100,7 @@
         "builtin": true
       },
       {
-        "id": 3,
+        "id": 4,
         "key": "nav-news",
         "kind": "nav",
         "title": "Новости",
@@ -100,7 +116,7 @@
         "builtin": true
       },
       {
-        "id": 10,
+        "id": 11,
         "key": "guides-new",
         "kind": "block",
         "title": "Недавно добавленные гайды",
@@ -116,7 +132,7 @@
         "builtin": true
       },
       {
-        "id": 4,
+        "id": 5,
         "key": "nav-guides",
         "kind": "nav",
         "title": "Гайды и ивенты",
@@ -132,7 +148,7 @@
         "builtin": true
       },
       {
-        "id": 5,
+        "id": 6,
         "key": "nav-heroes",
         "kind": "nav",
         "title": "Герои",
@@ -148,7 +164,7 @@
         "builtin": true
       },
       {
-        "id": 6,
+        "id": 7,
         "key": "nav-administration",
         "kind": "nav",
         "title": "Администрация",
@@ -164,7 +180,7 @@
         "builtin": true
       },
       {
-        "id": 13,
+        "id": 14,
         "key": "collections",
         "kind": "block",
         "title": "Подборки",
@@ -180,7 +196,7 @@
         "builtin": true
       },
       {
-        "id": 7,
+        "id": 8,
         "key": "nav-contacts",
         "kind": "nav",
         "title": "Контакты",
@@ -196,7 +212,7 @@
         "builtin": true
       },
       {
-        "id": 14,
+        "id": 15,
         "key": "featured",
         "kind": "block",
         "title": "Рекомендуем",
@@ -212,7 +228,7 @@
         "builtin": true
       },
       {
-        "id": 15,
+        "id": 16,
         "key": "popular",
         "kind": "block",
         "title": "Популярные игры",
@@ -228,7 +244,7 @@
         "builtin": true
       },
       {
-        "id": 12,
+        "id": 13,
         "key": "chat",
         "kind": "block",
         "title": "Чат станции",
@@ -244,7 +260,7 @@
         "builtin": true
       },
       {
-        "id": 11,
+        "id": 12,
         "key": "promo",
         "kind": "block",
         "title": "",

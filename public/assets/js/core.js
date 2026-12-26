@@ -237,6 +237,7 @@
   BM.state = { user: null, genres: [], stats: {}, site: { sections: [], texts: {}, buttons: {} } };
 
   const DEFAULT_NAV = [
+    { href: '/calculators', label: 'Посчитаем за вас' },
     { href: '/', label: 'Главная' },
     { href: '/library', label: 'Библиотека игр' },
     { href: '/news', label: 'Новости' },

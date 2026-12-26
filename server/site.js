@@ -9,6 +9,7 @@ import { seedOnce } from './seed-log.js';
 
 export const DEFAULT_SECTIONS = [
   /* меню в шапке */
+  { key: 'nav-calculators', kind: 'nav', title: 'Посчитаем за вас', href: '/calculators', inNav: 1, visible: 1, sortOrder: 5, builtin: 1 },
   { key: 'nav-home', kind: 'nav', title: 'Главная', href: '/', inNav: 1, visible: 1, sortOrder: 10, builtin: 1 },
   { key: 'nav-library', kind: 'nav', title: 'Библиотека игр', href: '/library', inNav: 1, visible: 1, sortOrder: 20, builtin: 1 },
   { key: 'nav-news', kind: 'nav', title: 'Новости', href: '/news', inNav: 1, visible: 1, sortOrder: 30, builtin: 1 },

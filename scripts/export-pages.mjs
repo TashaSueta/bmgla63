@@ -24,7 +24,7 @@ const BASE = (process.env.BASE_PATH || '/bmgla63/').replace(/^([^/])/, '/$1').re
 const REPO_URL = process.env.REPO_URL || 'https://github.com/TashaSueta/bmgla63';
 
 const ROUTES = [
-  'administration', 'assets', 'api', 'manifest.webmanifest', 'uploads', 'minigames',
+  'calculators', 'administration', 'assets', 'api', 'manifest.webmanifest', 'uploads', 'minigames',
   'library', 'login', 'register', 'account', 'contacts', 'heroes', 'guides', 'game', 'news', 'play', 'p', 'admin'
 ];
 const routeRe = new RegExp(`(["'\`(=])\\/(${ROUTES.map((r) => r.replace(/\./g, '\\.')).join('|')})\\b`, 'g');
@@ -196,6 +196,7 @@ for (const [source, route] of [
   ['guides.html', 'guides'],
   ['heroes.html', 'heroes'],
   ['administration.html', 'administration'],
+  ['calculators.html', 'calculators'],
   ['contacts.html', 'contacts'],
   ['login.html', 'login'],
   ['register.html', 'register'],
@@ -239,7 +240,7 @@ write('404.html', `<!doctype html>
 `);
 
 const stats = {
-  pages: 1 + 9 + games.length + news.length + guides.length + customPages.length,
+  pages: 1 + 10 + games.length + news.length + guides.length + customPages.length,
   games: copiedGames,
   news: news.length,
   guides: guides.length,

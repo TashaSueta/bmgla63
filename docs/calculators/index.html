@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <!-- статическая версия для GitHub Pages: данные из docs/api -->
+  <script src="/bmgla63/assets/js/static-mode.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Посчитаем за вас — калькуляторы «Белой мглы»</title>
+  <meta name="description" content="Калькуляторы для «Белой мглы: Выживание»: калькулятор на ловушку медведя — раскладка войск по маршам, вместимость, пропорции и герои своего сбора.">
+  <meta name="theme-color" content="#070908">
+  <link rel="icon" type="image/svg+xml" href="/bmgla63/assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Unbounded:wght@400;500;600;700;800&family=Caveat:wght@500;600&display=swap" rel="stylesheet">
+  <script>
+    /* тема и ёлочка применяются до отрисовки — без мигания */
+    try {
+      if (localStorage.getItem('bm-theme') === 'light') document.documentElement.dataset.theme = 'light';
+      if (localStorage.getItem('bm-nytree') === '0') document.documentElement.dataset.nytree = 'off';
+    } catch (e) {}
+  </script>
+<link rel="stylesheet" href="/bmgla63/assets/css/app.css">
+</head>
+<body>
+  <div id="header-slot"></div>
+
+  <main>
+    <section class="page-head calc-head">
+      <div class="container">
+        <span class="eyebrow">Калькуляторы станции</span>
+        <h1 class="mt-1">Посчитаем за вас</h1>
+        <p>Считаем то, что скучно считать вручную: составы маршей, вместимость, пропорции войск и подходящих героев. Без прогнозов урона — только арифметика по вашим запасам.</p>
+        <div class="calc-tabs" role="tablist" aria-label="Калькуляторы">
+          <a class="calc-tab is-active" href="#bear-calculator" aria-current="true">🐻 Калькулятор на ловушку медведя</a>
+          <span class="calc-tab calc-tab--soon" aria-disabled="true">Другие калькуляторы в разработке</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="container">
+      <article class="calc-card calc-shell" id="bear-calculator">
+        <header class="calc-title">
+          <div class="calc-title-text">
+            <h2>Калькулятор на ловушку медведя</h2>
+            <p>Введите свободные войска, количество маршей и вместимость — калькулятор разложит войска по маршам в выбранной пропорции и покажет, сколько останется в запасе.</p>
+          </div>
+          <span class="calc-badge">охота · медведь</span>
+        </header>
+
+        <!-- Шаг 1. Войска -->
+        <section class="calc-step" aria-labelledby="stepTroops">
+          <div class="calc-step-head">
+            <span class="calc-step-dot">1</span>
+            <h3 id="stepTroops">Войска</h3>
+            <span class="calc-step-hint">только свободные войска</span>
+          </div>
+          <div class="calc-grid-3">
+            <label class="calc-field">
+              <span>Пехота</span>
+              <input class="input calc-input" id="tInf" type="number" inputmode="numeric" min="0" max="1000000000" step="1" placeholder="0" value="0">
+            </label>
+            <label class="calc-field">
+              <span>Копейщики</span>
+              <input class="input calc-input" id="tLan" type="number" inputmode="numeric" min="0" max="1000000000" step="1" placeholder="0" value="0">
+            </label>
+            <label class="calc-field">
+              <span>Стрелки</span>
+              <input class="input calc-input" id="tMar" type="number" inputmode="numeric" min="0" max="1000000000" step="1" placeholder="0" value="0">
+            </label>
+          </div>
+          <p class="calc-hint">Это войска, которые остались у вас и не заняты в других походах. Лимит марша калькулятор считает отдельно.</p>
+        </section>
+
+        <!-- Шаг 2. Марши -->
+        <section class="calc-step" aria-labelledby="stepMarches">
+          <div class="calc-step-head">
+            <span class="calc-step-dot">2</span>
+            <h3 id="stepMarches">Марши и вместимость</h3>
+          </div>
+
+          <div class="calc-grid-2">
+            <div class="calc-field">
+              <span id="marchesLabel">Сколько маршей отправляете</span>
+              <div class="calc-seg" id="marchCount" role="group" aria-labelledby="marchesLabel"></div>
+            </div>
+            <label class="calc-field">
+              <span>Вместимость одного марша на Мишке</span>
+              <input class="input calc-input" id="cap" type="number" inputmode="numeric" min="1" max="1000000000" step="1" placeholder="125000" value="125000">
+            </label>
+          </div>
+
+          <div class="calc-grid-2">
+            <label class="calc-field">
+              <span>Откуда взята вместимость</span>
+              <select class="select" id="capSource">
+                <option value="actual" selected>Из окна отправки на Мишку (уже с бонусами)</option>
+                <option value="normal">Обычная вместимость + навык Сирилль</option>
+              </select>
+            </label>
+            <label class="calc-field" id="cyrilleField" hidden>
+              <span>Уровень навыка Сирилль</span>
+              <select class="select" id="cyrilleLevel">
+                <option value="0">Без навыка</option>
+                <option value="1">1 уровень · +3 000</option>
+                <option value="2">2 уровень · +6 000</option>
+                <option value="3">3 уровень · +9 000</option>
+                <option value="4">4 уровень · +12 000</option>
+                <option value="5">5 уровень · +15 000</option>
+                <option value="6">6 уровень · +18 000</option>
+                <option value="7">7 уровень · +21 000</option>
+                <option value="8">8 уровень · +24 000</option>
+                <option value="9">9 уровень · +27 000</option>
+                <option value="10">10 уровень · +30 000</option>
+              </select>
+            </label>
+          </div>
+
+          <details class="calc-details">
+            <summary>Вместимость каждого марша по отдельности (необязательно)</summary>
+            <p class="calc-hint">Заполняйте, только если марши отличаются. Пустое поле — общая вместимость.</p>
+            <div class="calc-grid-4" id="marchCaps"></div>
+          </details>
+
+          <div class="calc-note" id="capacityInfo" aria-live="polite"></div>
+        </section>
+
+        <!-- Шаг 3. Соотношение -->
+        <section class="calc-step" aria-labelledby="stepRatio">
+          <div class="calc-step-head">
+            <span class="calc-step-dot">3</span>
+            <h3 id="stepRatio">Соотношение своего сбора</h3>
+            <span class="calc-step-hint">пехота / копейщики / стрелки</span>
+          </div>
+
+          <div class="calc-chips" id="ratioChips" role="group" aria-label="Пропорция войск"></div>
+
+          <div class="calc-field">
+            <span>Как распределять войска</span>
+            <div class="calc-radio-row" id="policyRow" role="radiogroup" aria-label="Режим распределения">
+              <label class="calc-radio">
+                <input type="radio" name="policy" value="keep" checked>
+                <span><b>Сохранять пропорцию</b><small>каждый марш в выбранной схеме; часть войск может остаться</small></span>
+              </label>
+              <label class="calc-radio">
+                <input type="radio" name="policy" value="fill">
+                <span><b>Использовать максимум</b><small>марши заполняются до вместимости, проценты могут сдвинуться</small></span>
+              </label>
+              <label class="calc-radio">
+                <input type="radio" name="policy" value="priority">
+                <span><b>Приоритет первого марша</b><small>сначала полный свой сбор, остаток — на остальные</small></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="calc-note" id="ratioPreview" aria-live="polite"></div>
+        </section>
+
+        <!-- Шаг 4. Герои -->
+        <section class="calc-step" aria-labelledby="stepHeroes">
+          <div class="calc-step-head">
+            <span class="calc-step-dot">4</span>
+            <h3 id="stepHeroes">Герои своего сбора</h3>
+            <span class="calc-step-hint">подсказка, на расчёт войск не влияет</span>
+          </div>
+
+          <label class="calc-field calc-field--short">
+            <span>До какого поколения открыты герои</span>
+            <select class="select" id="gen">
+              <option value="1">1-е поколение</option>
+              <option value="2">2-е поколение</option>
+              <option value="3">3-е поколение</option>
+              <option value="4">4-е поколение</option>
+              <option value="5" selected>5-е поколение</option>
+            </select>
+          </label>
+
+          <div class="calc-grid-3" id="heroSlots"></div>
+          <div class="calc-note" id="heroStatus" aria-live="polite"></div>
+
+          <div class="calc-callout">
+            <h4>Пять основных героев для вступления</h4>
+            <ul class="calc-hero-list">
+              <li><b>Джесси</b><span>Сильный: урон всех войск +25%</span></li>
+              <li><b>Джассер</b><span>Сильный: урон всех войск +25%</span></li>
+              <li><b>Со-юн</b><span>Основной: атака всех войск +25%</span></li>
+              <li><b>Джеронимо</b><span>Сильный: урон всех войск +25%</span></li>
+              <li><b>Мия</b><span>Повышение урона от обычной атаки +30%</span></li>
+            </ul>
+            <p class="calc-hint">Джеронимо подходит, если не занят в собственном сборе. Это подсказка по навыкам, а не рейтинг урона.</p>
+          </div>
+        </section>
+
+        <div class="calc-actions">
+          <button class="btn btn-primary" type="button" id="calcReset">Сбросить</button>
+          <button class="btn btn-ghost" type="button" id="calcCopyPlan">Скопировать план</button>
+        </div>
+
+        <section class="calc-result" id="calcResult" aria-labelledby="resultTitle">
+          <div class="calc-step-head">
+            <span class="calc-step-dot calc-step-dot--ok">✓</span>
+            <h3 id="resultTitle">План на Мишку</h3>
+          </div>
+
+          <div class="calc-summary">
+            <div><small>Отправляем</small><b id="sumUsed">0</b></div>
+            <div><small>Всего войск</small><b id="sumAll">0</b></div>
+            <div><small>Схема</small><b id="sumScheme">—</b></div>
+            <div><small>Осталось</small><b id="sumLeft">0</b></div>
+          </div>
+
+          <div class="calc-note" id="sumWhy" aria-live="polite"></div>
+          <div class="calc-marches" id="marchesList"></div>
+        </section>
+      </article>
+    </div>
+  </main>
+
+  <div id="footer-slot"></div>
+  <script src="/bmgla63/assets/js/core.js"></script>
+  <script src="/bmgla63/assets/js/bear-calc.js"></script>
+  <script src="/bmgla63/assets/js/pages/calculators.js"></script>
+</body>
+</html>
