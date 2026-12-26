@@ -615,6 +615,7 @@ p:last-child { margin-bottom: 0; }
 }
 .hero-aside .hero-temp { position: static; text-align: right; }
 .hero-aside .daily {
+  position: relative;
   width: 100%;
   padding: 20px 18px 16px;
   border-radius: 20px;
@@ -1860,7 +1861,16 @@ tr.row-blocked td { opacity: 0.78; }
 }
 
 @media (max-width: 1024px) {
-  .hero-aside { position: static; width: 100%; align-items: stretch; margin-top: 18px; }
+  .hero-aside {
+    position: relative;
+    top: auto;
+    right: auto;
+    z-index: 2;
+    width: 100%;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 18px;
+  }
   .hero-aside .hero-temp { display: none; }
   .game-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
   .news-layout { grid-template-columns: 1fr; }
@@ -1901,7 +1911,24 @@ tr.row-blocked td { opacity: 0.78; }
   .hero-stats { gap: 24px; padding: 20px 0 24px; }
   .hero-stat .value { font-size: 1.25rem; }
   .hero-stat .label { font-size: 10px; }
-  .hero-aside { display: none; }
+  /* на телефонах «Новости дня» и ёлочка тоже видны — идут под hero */
+  .hero-aside {
+    display: flex;
+    position: relative;
+    top: auto;
+    right: auto;
+    z-index: 2;
+    width: 100%;
+    align-items: stretch;
+    gap: 14px;
+    margin-top: 16px;
+  }
+  .hero-aside .hero-temp { display: none; }
+  .hero-aside .daily { padding: 18px 16px 14px; border-radius: 16px; }
+  .hero-aside .daily-text { font-size: 13.5px; }
+  .hero-aside .daily-foot { font-size: 9.5px; }
+  .ny-tree-block { align-items: center; }
+  .ny-tree-block .ny-tree { margin: 0 auto; }
   .section-head { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
   .news-feature { min-height: 300px; padding: 22px; }
   .news-mini-img { width: 76px; height: 66px; }

@@ -206,24 +206,8 @@
     if (root.querySelectorAll) root.querySelectorAll('a[href^="/"]').forEach(fixAnchor);
   }
 
-  function mountBadge() {
-    if (document.getElementById('bmStaticBadge')) return;
-    var box = document.createElement('div');
-    box.id = 'bmStaticBadge';
-    box.style.cssText = [
-      'position:fixed', 'left:12px', 'bottom:12px', 'z-index:60',
-      'padding:6px 10px', 'border-radius:999px', 'font:500 11px/1.4 "Manrope",system-ui,sans-serif',
-      'color:#bfe9d8', 'background:rgba(8,14,12,.82)', 'border:1px solid rgba(62,224,165,.28)',
-      'backdrop-filter:blur(6px)', 'max-width:70vw'
-    ].join(';');
-    box.innerHTML = 'Статическая версия на GitHub Pages · <a href="' + REPO + '" target="_blank" rel="noopener" ' +
-      'style="color:#3ee0a5;text-decoration:none">исходники</a> · вход и админка — на сервере';
-    document.body.appendChild(box);
-  }
-
   function start() {
     scan(document.body);
-    mountBadge();
     new MutationObserver(function (mutations) {
       mutations.forEach(function (m) {
         if (m.type === 'attributes') { fixAnchor(m.target); return; }
