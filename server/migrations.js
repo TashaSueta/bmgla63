@@ -2,13 +2,14 @@
  * Разовые миграции данных для уже созданных баз.
  * Каждая выполняется один раз: отметка хранится в seed_log.
  */
-import { get, run } from './db.js';
+import { all, get, run } from './db.js';
 import { seedOnce } from './seed-log.js';
 import { team } from './seed-data.js';
-import { syncHeroes, removeLegacyHeroes, LEGACY_TASHA_GAMES } from './heroes-store.js';
+import { syncHeroes, refreshHeroes, removeLegacyHeroes, LEGACY_TASHA_GAMES } from './heroes-store.js';
 import { OLD_CONTACT_DEFAULTS } from './contacts.js';
 import { tashaGames } from './minigames-tasha.js';
 import { searchBlob } from './search.js';
+import { games as seedGames } from './seed-data.js';
 import { heroes } from './heroes-data.js';
 
 function insertTeam() {
@@ -104,6 +105,36 @@ export function runMigrations() {
     for (const h of heroes) {
       if (!h.image) continue;
       run('UPDATE heroes SET image = ? WHERE name = ?', h.image, h.name);
+    }
+  });
+
+  /* 10. Полный набор навыков героев: 3 «Освоение» + 3 «Экспедиция» */
+  seedOnce('migrations', 'hero-skills-full', () => {
+    refreshHeroes();
+  });
+
+  /* 11. Новости: без автора, без отсылки к порталу и без новости про каталог гайдов */
+  seedOnce('migrations', 'news-cleanup-v1', () => {
+    run('DELETE FROM news WHERE slug = ?', 'catalog-gaydov-35');
+    run("UPDATE news SET author = '' WHERE author LIKE '%SOVA58%' OR author LIKE '%Редакция%'");
+    const rows = all("SELECT id, body FROM news WHERE body LIKE '%SOVA58%'");
+    for (const row of rows) {
+      const cleaned = String(row.body)
+        .replace(/\s*Полный текст письма и разбор всех 28 пунктов — на портале «Белая мгла» у SOVA58\.?/g, '')
+        .trim();
+      run('UPDATE news SET body = ? WHERE id = ?', cleaned, row.id);
+    }
+  });
+
+  /* 12. Управление в играх: отдельные подсказки для компьютера и телефона */
+  seedOnce('migrations', 'game-controls-v2', () => {
+    for (const game of seedGames) {
+      if (!Array.isArray(game.controls) || !game.controls.length) continue;
+      run('UPDATE games SET controls = ? WHERE slug = ?', JSON.stringify(game.controls), game.slug);
+    }
+    for (const game of tashaGames) {
+      if (!Array.isArray(game.controls) || !game.controls.length) continue;
+      run('UPDATE games SET controls = ? WHERE slug = ?', JSON.stringify(game.controls), game.slug);
     }
   });
 

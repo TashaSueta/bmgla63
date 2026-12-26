@@ -46,6 +46,52 @@
 
   BM.initials = (name) => String(name || '?').trim().slice(0, 2).toUpperCase();
 
+  /* ---------- новогоднее оформление ----------
+     Включено по умолчанию, состояние запоминается в браузере.
+     Кнопка-переключатель стоит рядом с поиском в шапке. */
+  const NEWYEAR_KEY = 'bm-newyear';
+  BM.newyear = (() => {
+    try {
+      const saved = localStorage.getItem(NEWYEAR_KEY);
+      return saved === null ? true : saved === '1';
+    } catch { return true; }
+  })();
+
+  BM.setNewYear = function (on, { save = true } = {}) {
+    BM.newyear = Boolean(on);
+    document.documentElement.classList.toggle('newyear', BM.newyear);
+    document.querySelectorAll('[data-newyear-toggle]').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(BM.newyear));
+      btn.classList.toggle('is-on', BM.newyear);
+      const label = btn.querySelector('.ny-label');
+      if (label) label.textContent = BM.newyear ? 'Новогодний стиль включён' : 'Новогодний стиль выключен';
+    });
+    if (save) {
+      try { localStorage.setItem(NEWYEAR_KEY, BM.newyear ? '1' : '0'); } catch {}
+    }
+  };
+  BM.setNewYear(BM.newyear, { save: false });
+
+  /* снежинки поверх страницы рисуем один раз */
+  BM.initSnow = function () {
+    if (document.querySelector('.ny-snow')) return;
+    const box = document.createElement('div');
+    box.className = 'ny-snow';
+    box.setAttribute('aria-hidden', 'true');
+    const flakes = [];
+    for (let i = 0; i < 28; i++) {
+      const x = Math.round(Math.random() * 100);
+      const size = 2 + Math.round(Math.random() * 4);
+      const dur = 9 + Math.round(Math.random() * 14);
+      const delay = -Math.round(Math.random() * dur);
+      const op = (0.25 + Math.random() * 0.6).toFixed(2);
+      flakes.push(`<span style="--x:${x}%;--s:${size}px;--d:${dur}s;--delay:${delay}s;--o:${op}"></span>`);
+    }
+    box.innerHTML = flakes.join('');
+    document.body.appendChild(box);
+  };
+  BM.initSnow();
+
   /* ---------- статическая версия (GitHub Pages) ---------- */
 
   /* Флаг ставит assets/js/static-mode.js, который подключается только в docs/. */
@@ -242,6 +288,11 @@
           </a>
           <nav class="nav" aria-label="Основная навигация">${navHTML}</nav>
           <div class="header-actions">
+            <button class="btn btn-ghost btn-icon newyear-toggle" data-newyear-toggle
+                    aria-pressed="${BM.newyear}" aria-label="Новогоднее оформление"
+                    title="Новогоднее оформление: ${BM.newyear ? 'включено' : 'выключено'}">
+              <span class="ny-icon" aria-hidden="true">🎄</span>
+            </button>
             ${searchForm('desktop-search')}
             ${headerButtons}
             ${authArea}
@@ -258,6 +309,10 @@
           <input type="search" name="search" placeholder="Поиск: игра, гайд…" aria-label="Поиск по сайту" autocomplete="off">
           <div class="search-suggest" role="listbox" hidden></div>
         </form>
+        <button class="btn btn-ghost newyear-toggle-row" data-newyear-toggle aria-pressed="${BM.newyear}">
+          <span class="ny-icon" aria-hidden="true">🎄</span>
+          <span class="ny-label">${BM.newyear ? 'Новогодний стиль включён' : 'Новогодний стиль выключен'}</span>
+        </button>
         ${NAV.map((i) => `<a href="${BM.esc(i.href)}">${BM.esc(i.label)}<span class="dim">→</span></a>`).join('')}
         ${user
           ? `<a href="/account">Личный кабинет<span class="dim">→</span></a>
@@ -312,6 +367,13 @@
     document.getElementById('logoutMobile')?.addEventListener('click', logout);
 
     // подсказки поиска
+    document.querySelectorAll('[data-newyear-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        BM.setNewYear(!BM.newyear);
+        BM.toast(BM.newyear ? 'Новогодний стиль включён' : 'Новогодний стиль выключен');
+      });
+    });
+
     document.querySelectorAll('.search').forEach((form) => BM.bindSearch(form));
 
     // горячая клавиша поиска
@@ -397,14 +459,11 @@
       : game.isNew
         ? '<span class="game-badge ember">Новинка</span>'
         : (game.author === 'Таша' ? '<span class="game-badge ember">от Таши</span>' : '');
-    const rating = game.rating
-      ? `<span class="game-rating"><svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3 6.5 7 .9-5 4.9 1.2 7-6.2-3.4L5.8 21 7 14.3 2 9.4l7-.9L12 2z"/></svg>${game.rating}</span>`
-      : '';
     const tags = (game.tags || []).slice(0, 3).map((t) => `<span class="tag">${BM.esc(t)}</span>`).join('');
     return `
       <a class="game-card ${opts.big ? 'big' : ''} reveal" href="/game/${encodeURIComponent(game.slug)}">
         <div class="game-cover">
-          ${cover}${badge}${rating}
+          ${cover}${badge}
           <span class="game-play-hint">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             Играть
@@ -416,7 +475,7 @@
           <div class="extra">${tags}</div>
           <div class="game-meta">
             <span class="genre-chip">${BM.esc(game.genre)}</span>
-            <span>${BM.fmtPlays(game.plays)} запусков</span>
+            <span>ПК и телефон</span>
           </div>
         </div>
       </a>`;

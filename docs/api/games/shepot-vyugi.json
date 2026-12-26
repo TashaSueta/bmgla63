@@ -29,16 +29,24 @@
     "screenshots": [],
     "controls": [
       {
-        "keys": "WASD / стрелки",
-        "action": "Ходьба"
+        "device": "pc",
+        "keys": "Стрелки или W / A / S / D",
+        "action": "Шаг к соседней клетке"
       },
       {
-        "keys": "Мышь",
-        "action": "Направление фонаря"
+        "device": "pc",
+        "keys": "Пробел / Enter",
+        "action": "Начать заново"
       },
       {
-        "keys": "E",
-        "action": "Подобрать предмет"
+        "device": "mobile",
+        "keys": "Тап по соседней клетке",
+        "action": "Шаг в её сторону"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап по экрану после финала",
+        "action": "Начать заново"
       }
     ],
     "entry": "index.html"

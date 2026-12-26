@@ -29,16 +29,24 @@
     "screenshots": [],
     "controls": [
       {
-        "keys": "← →",
-        "action": "Руль"
+        "device": "pc",
+        "keys": "← / → или A / D",
+        "action": "Поворот руля"
       },
       {
-        "keys": "↑",
-        "action": "Газ"
+        "device": "pc",
+        "keys": "Пробел / Enter",
+        "action": "Старт и перезапуск"
       },
       {
-        "keys": "↓ / Пробел",
-        "action": "Тормоз"
+        "device": "mobile",
+        "keys": "Провести пальцем влево / вправо",
+        "action": "Поворот руля"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап по экрану",
+        "action": "Старт и перезапуск"
       }
     ],
     "entry": "index.html"

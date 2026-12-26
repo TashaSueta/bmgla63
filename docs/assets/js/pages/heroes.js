@@ -24,12 +24,29 @@
     'Легендарный': 'legend'
   };
 
+  /* Одна группа навыков (Освоение или Экспедиция) */
+  function skillGroup(list, title, hint) {
+    const items = (list || []).filter(Boolean);
+    if (!items.length) return '';
+    return `<div class="hero-skill-group">
+      <div class="hero-skill-head">
+        <span class="hero-skill-title">${BM.esc(title)}</span>
+        ${hint ? `<span class="hero-skill-hint">${BM.esc(hint)}</span>` : ''}
+      </div>
+      <ul>${items.map((s) => `
+        <li class="skill">
+          <span class="skill-name">${BM.esc(s.name || s)}${s.type ? `<span class="skill-type">${BM.esc(s.type)}</span>` : ''}</span>
+          ${s.desc ? `<span class="skill-desc">${BM.esc(s.desc)}</span>` : ''}
+          ${s.values ? `<span class="skill-values">${BM.esc(s.values)}</span>` : ''}
+        </li>`).join('')}</ul>
+    </div>`;
+  }
+
   function card(h) {
-    const skills = (h.skills || []).map((s) => `
-      <li class="skill">
-        <span class="skill-name">${BM.esc(s.name || s)}</span>
-        ${s.desc ? `<span class="skill-desc">${BM.esc(s.desc)}</span>` : ''}
-      </li>`).join('');
+    const skills = [
+      skillGroup(h.skills, 'Освоение', 'Арена и Освоение'),
+      skillGroup(h.expedition, 'Экспедиция', 'Походы, PvP и рейды')
+    ].join('');
     return `<article class="hero-card reveal" tabindex="0">
       <div class="hero-photo">
         ${h.image
@@ -53,7 +70,7 @@
           <div class="power-bar"><div class="power-fill" style="width:${Math.max(0, Math.min(100, h.power))}%"></div></div>
         </div>
 
-        ${skills ? `<div class="hero-skills"><span class="label">Навыки</span><ul>${skills}</ul></div>` : ''}
+        ${skills ? `<div class="hero-skills"><span class="label">Навыки · 6</span>${skills}</div>` : ''}
 
         ${h.fragments ? `<details class="hero-frags">
           <summary>Как получить фрагменты</summary>

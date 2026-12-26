@@ -24,7 +24,7 @@
         <h3>${BM.esc(first.title)}</h3>
         <p>${BM.esc(first.excerpt)}</p>
         <div class="flex gap-2 center mt-2 dim" style="font-size:11.5px">
-          <span>${BM.fmtDate(first.publishedAt)}</span><span>·</span><span>${BM.esc(first.author)}</span>
+          <span>${BM.fmtDate(first.publishedAt)}</span>${first.author ? `<span>·</span><span>${BM.esc(first.author)}</span>` : ''}
         </div>
       </a>`;
 
@@ -44,7 +44,7 @@
           <span class="news-tag" style="align-self:flex-start">${BM.esc(n.tag)}</span>
           <h3>${BM.esc(n.title)}</h3>
           <p>${BM.esc(n.excerpt)}</p>
-          <div class="meta"><span>${BM.fmtDate(n.publishedAt)}</span><span>${BM.esc(n.author)}</span></div>
+          <div class="meta"><span>${BM.fmtDate(n.publishedAt)}</span>${n.author ? `<span>${BM.esc(n.author)}</span>` : ''}</div>
         </div>
       </a>`).join('') || '<div class="empty-state">Больше материалов пока нет</div>';
 

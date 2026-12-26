@@ -291,6 +291,7 @@ db.exec(SCHEMA);
   if (!heroCols.includes('useful')) db.exec("ALTER TABLE heroes ADD COLUMN useful TEXT NOT NULL DEFAULT ''");
   if (!heroCols.includes('fragments')) db.exec("ALTER TABLE heroes ADD COLUMN fragments TEXT NOT NULL DEFAULT ''");
   if (!heroCols.includes('rarity')) db.exec("ALTER TABLE heroes ADD COLUMN rarity TEXT NOT NULL DEFAULT 'Обычный'");
+  if (!heroCols.includes('expedition')) db.exec("ALTER TABLE heroes ADD COLUMN expedition TEXT NOT NULL DEFAULT '[]'");
 }
 
 /* мягкая миграция: поисковое поле */

@@ -15,7 +15,7 @@
     "games": 11,
     "plays": 91699,
     "users": 1,
-    "news": 5
+    "news": 4
   },
   "site": {
     "sections": [
@@ -240,7 +240,7 @@
         "linkLabel": "",
         "visible": true,
         "inNav": false,
-        "sortOrder": 90,
+        "sortOrder": 110,
         "builtin": true
       },
       {
@@ -256,7 +256,7 @@
         "linkLabel": "",
         "visible": true,
         "inNav": false,
-        "sortOrder": 100,
+        "sortOrder": 120,
         "builtin": true
       }
     ],

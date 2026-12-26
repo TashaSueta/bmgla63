@@ -18,7 +18,7 @@
 
     const isEvent = item.kind === 'event';
     const dateLine = kind === 'news'
-      ? `<span>${BM.fmtDate(item.publishedAt)}</span><span>·</span><span>${BM.esc(item.author)}</span>`
+      ? `<span>${BM.fmtDate(item.publishedAt)}</span>${item.author ? `<span>·</span><span>${BM.esc(item.author)}</span>` : ''}`
       : isEvent
         ? `<span>${BM.fmtDate(item.startsAt, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>` +
           (item.endsAt ? `<span>—</span><span>${BM.fmtDate(item.endsAt, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</span>` : '')

@@ -70,7 +70,7 @@
     const primary = heroActions?.querySelector('.btn');
     if (primary && primary.getAttribute('href') === '/bmgla63/library') primary.href = `/bmgla63/game/${encodeURIComponent(recommended.slug)}`;
     if (heroHint) {
-      heroHint.innerHTML = `Рекомендуем сегодня: <a class="link-emerald" href="/bmgla63/game/${encodeURIComponent(recommended.slug)}">${BM.esc(recommended.title)}</a> · ${BM.esc(recommended.genre)} · ★ ${recommended.rating || '—'}`;
+      heroHint.innerHTML = `Рекомендуем сегодня: <a class="link-emerald" href="/bmgla63/game/${encodeURIComponent(recommended.slug)}">${BM.esc(recommended.title)}</a> · ${BM.esc(recommended.genre)}`;
     }
     if (recommended.cover && heroBg) heroBg.style.backgroundImage = `url('${recommended.cover}')`;
   } else if (heroHint && !BM.text('home.recommend')) {

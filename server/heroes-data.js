@@ -1,3 +1,5 @@
+import { heroSkills } from './hero-skills.js';
+
 /**
  * Герои по поколениям (поколения 1–5).
  * Данные собраны по справочнику «Белой мглы» (belaya-mgla-sova58.github.io):
@@ -276,3 +278,13 @@ export const heroes = [
     fragments: 'Зал героев, ежедневные предложения и универсальные мифические фрагменты.'
   }
 ];
+
+/* Навыки: по 3 «Освоения» и по 3 «Экспедиции» из отдельного справочника */
+for (const hero of heroes) {
+  const set = heroSkills[hero.name];
+  if (!set) continue;
+  hero.skills = set.mastery;
+  hero.expedition = set.expedition;
+}
+
+export default heroes;

@@ -29,16 +29,24 @@
     "screenshots": [],
     "controls": [
       {
-        "keys": "← ↑ → ↓ / WASD",
-        "action": "Скольжение"
+        "device": "pc",
+        "keys": "Стрелки или W / A / S / D",
+        "action": "Шаг по лабиринту"
       },
       {
+        "device": "pc",
         "keys": "R",
-        "action": "Перезапустить уровень"
+        "action": "Начать заново"
       },
       {
-        "keys": "Свайп",
-        "action": "Скольжение на телефоне"
+        "device": "mobile",
+        "keys": "Свайп в нужную сторону",
+        "action": "Шаг по лабиринту"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап после победы",
+        "action": "Начать заново"
       }
     ],
     "entry": "index.html"

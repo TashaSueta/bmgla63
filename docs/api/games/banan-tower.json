@@ -30,10 +30,22 @@
     "screenshots": [],
     "controls": [
       {
-        "keys": "Мышь / тап",
+        "device": "pc",
+        "keys": "Мышь",
         "action": "Выбор войск и башни"
       },
       {
+        "device": "pc",
+        "keys": "Код комнаты bmgla63",
+        "action": "Позвать друга в онлайн 1 на 1"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап по экрану",
+        "action": "Выбор войск и башни"
+      },
+      {
+        "device": "mobile",
         "keys": "Код комнаты bmgla63",
         "action": "Позвать друга в онлайн 1 на 1"
       }

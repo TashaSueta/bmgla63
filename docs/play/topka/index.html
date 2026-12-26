@@ -339,6 +339,17 @@
   });
   window.addEventListener('resize', resize);
 
+  /* автосохранение: на телефоне нет клавиши S, прогресс не должен теряться */
+  setInterval(() => {
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        coal: state.coal, delivered: state.delivered, heat: state.heat,
+        totalClicks: state.totalClicks, upgrades: UPGRADES.map((u) => u.level)
+      }));
+    } catch {}
+  }, 10000);
+  window.addEventListener('pagehide', () => { try { save(); } catch {} });
+
   resize();
   load();
   let last = performance.now();

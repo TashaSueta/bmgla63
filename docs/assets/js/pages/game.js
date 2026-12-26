@@ -8,28 +8,6 @@
 
   let game = null;
 
-  function renderStars(value) {
-    const starsEl = document.getElementById('ratingStars');
-    if (!starsEl) return;
-    starsEl.innerHTML = [1, 2, 3, 4, 5].map((v) =>
-      `<button class="star ${v <= value ? 'on' : ''}" data-value="${v}" aria-label="${v} из 5">★</button>`
-    ).join('');
-  }
-
-  async function rate(value) {
-    if (!game) return;
-    if (!state.user) { location.href = `/bmgla63/login?next=${encodeURIComponent(location.pathname)}`; return; }
-    try {
-      const data = await BM.api(`/bmgla63/api/games/${game.slug}/rate`, { method: 'POST', body: { value } });
-      renderStars(data.myRating);
-      document.getElementById('ratingValue').textContent = data.rating ? `★ ${data.rating}` : '—';
-      document.getElementById('ratingHint').textContent = `Ваша оценка: ${data.myRating} · всего оценок: ${data.ratingCount}`;
-      BM.toast('Спасибо за оценку!');
-    } catch (err) {
-      BM.toast(err.message, 'err');
-    }
-  }
-
   try {
     const data = await BM.api(`/bmgla63/api/games/${encodeURIComponent(slug)}`);
     game = data.game;
@@ -49,7 +27,7 @@
       <div class="flex wrap center gap-2 mb-2">
         <span class="genre-chip">${BM.esc(game.genre)}</span>
         ${game.featured ? '<span class="badge on">Выбор редакции</span>' : ''}
-        <span class="dim" style="font-size:12px">${BM.esc(game.author)} · добавлена ${BM.fmtDate(game.createdAt)}</span>
+        <span class="dim" style="font-size:12px">добавлена ${BM.fmtDate(game.createdAt)}</span>
       </div>
       <div class="game-tags">${(game.tags || []).map((t) => `<span class="tag">${BM.esc(t)}</span>`).join('')}</div>
     `);
@@ -105,41 +83,50 @@
       } catch (err) { BM.toast(err.message, 'err'); }
     });
 
-    /* метаданные */
-    document.getElementById('playsValue').textContent = BM.fmtPlays(game.plays);
-    document.getElementById('ratingValue').textContent = game.rating ? `★ ${game.rating}` : '—';
+    /* метаданные — без автора, оценок и счётчика запусков */
     document.getElementById('metaList').innerHTML = [
       ['Жанр', game.genre],
-      ['Автор', game.author],
       ['Добавлена', BM.fmtDate(game.createdAt)],
-      ['Оценок', String(game.ratingCount)],
       ['Технология', 'HTML5 · Canvas'],
       ['Устройства', 'ПК · планшет · телефон']
     ].map(([k, v]) => `<div class="meta-row"><span class="k">${BM.esc(k)}</span><span class="v">${BM.esc(v)}</span></div>`).join('');
 
-    /* оценки */
-    renderStars(game.myRating || 0);
-    if (BM.static) {
-      document.getElementById('ratingHint').textContent = 'Оценки — функционал в разработке';
-      document.getElementById('ratingStars').classList.add('is-disabled');
-      document.getElementById('ratingStars').setAttribute('aria-disabled', 'true');
-    } else {
-      document.getElementById('ratingHint').textContent = state.user
-        ? (game.myRating ? `Ваша оценка: ${game.myRating} из 5` : 'Поставьте оценку — это поможет другим')
-        : 'Войдите, чтобы оценить игру';
-      document.getElementById('ratingStars').addEventListener('click', (e) => {
-        const btn = e.target.closest('[data-value]');
-        if (btn) rate(Number(btn.dataset.value));
-      });
+    /* управление: отдельно для компьютера и для телефона */
+    const deviceRows = (device) => (game.controls || []).filter((c) => (c.device || 'pc') === device);
+
+    function controlRows(list) {
+      return list.map((c) => `<div class="controls-row">
+          <div>${String(c.keys).split(' / ').map((k) => `<kbd>${BM.esc(k)}</kbd>`).join(' ')}</div>
+          <div class="muted">${BM.esc(c.action)}</div>
+        </div>`).join('');
     }
 
-    /* управление */
-    if (game.controls && game.controls.length) {
-      document.getElementById('controlsTable').innerHTML = game.controls
-        .map((c) => `<div class="controls-row"><div>${String(c.keys).split(' / ').map((k) => `<kbd>${BM.esc(k)}</kbd>`).join(' ')}</div><div class="muted">${BM.esc(c.action)}</div></div>`)
-        .join('');
+    const pc = deviceRows('pc');
+    const touch = deviceRows('mobile');
+    const controlsHtml = [
+      pc.length ? `<div class="controls-group">
+          <div class="controls-group-title">На компьютере</div>
+          <div class="controls-table">${controlRows(pc)}</div>
+        </div>` : '',
+      touch.length ? `<div class="controls-group">
+          <div class="controls-group-title">На телефоне и планшете</div>
+          <div class="controls-table">${controlRows(touch)}</div>
+        </div>` : ''
+    ].join('');
+
+    if (controlsHtml) {
+      document.getElementById('controlsTable').innerHTML = controlsHtml;
+      const side = document.getElementById('controlsSide');
+      if (side) {
+        side.innerHTML = [
+          pc.length ? `<div><div class="controls-group-title">Компьютер</div><div class="controls-table">${controlRows(pc)}</div></div>` : '',
+          touch.length ? `<div><div class="controls-group-title">Телефон</div><div class="controls-table">${controlRows(touch)}</div></div>` : ''
+        ].join('');
+      }
     } else {
       document.getElementById('controlsSection').style.display = 'none';
+      const side = document.getElementById('controlsSide');
+      if (side) side.closest('.game-side-card')?.remove();
     }
 
     /* скриншоты и живое превью */
@@ -181,7 +168,7 @@
         ${g.cover ? `<img class="news-mini-img" style="width:72px;height:52px" src="${BM.esc(g.cover)}" alt="">` : '<div class="news-mini-img" style="width:72px;height:52px"></div>'}
         <div>
           <div class="news-mini-title" style="font-size:12.5px">${BM.esc(g.title)}</div>
-          <div class="news-mini-meta">${BM.esc(g.genre)} · ★ ${g.rating || '—'}</div>
+          <div class="news-mini-meta">${BM.esc(g.genre)}</div>
         </div>
       </a>`).join('');
 

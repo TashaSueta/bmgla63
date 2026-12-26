@@ -17,8 +17,10 @@ export const tashaGames = [
     game_type: 'external',
     game_url: 'https://01a2a3cb-3380-7e4f-a94f-abd169585630.arena.site/',
     controls: [
-      { keys: 'Мышь / тап', action: 'Управление и действия в игре' },
-      { keys: 'Ник в игре', action: 'Попадает в таблицу рейтинга' }
+      { device: 'pc', keys: 'Мышь', action: 'Управление и действия в игре' },
+      { device: 'pc', keys: 'Ник в игре', action: 'Попадает в таблицу рейтинга' },
+      { device: 'mobile', keys: 'Тап по экрану', action: 'Управление и действия в игре' },
+      { device: 'mobile', keys: 'Ник в игре', action: 'Попадает в таблицу рейтинга' }
     ],
     author: 'Таша',
     featured: 1, popular: 1, sort_order: 5, plays: 12840,
@@ -41,8 +43,10 @@ export const tashaGames = [
     game_type: 'external',
     game_url: 'https://01a2a3ef-ae00-7855-8f2c-49e9e3a8ecee.arena.site/?play=bmgla63',
     controls: [
-      { keys: 'Мышь / тап', action: 'Выбор войск и башни' },
-      { keys: 'Код комнаты bmgla63', action: 'Позвать друга в онлайн 1 на 1' }
+      { device: 'pc', keys: 'Мышь', action: 'Выбор войск и башни' },
+      { device: 'pc', keys: 'Код комнаты bmgla63', action: 'Позвать друга в онлайн 1 на 1' },
+      { device: 'mobile', keys: 'Тап по экрану', action: 'Выбор войск и башни' },
+      { device: 'mobile', keys: 'Код комнаты bmgla63', action: 'Позвать друга в онлайн 1 на 1' }
     ],
     author: 'Таша',
     featured: 1, popular: 1, sort_order: 6, plays: 9340,

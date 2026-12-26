@@ -29,16 +29,29 @@
     "screenshots": [],
     "controls": [
       {
-        "keys": "Мышь / палец",
+        "device": "pc",
+        "keys": "Мышь",
         "action": "Прицел"
       },
       {
-        "keys": "Клик / тап",
+        "device": "pc",
+        "keys": "Клик или Пробел",
         "action": "Выстрел"
       },
       {
+        "device": "pc",
         "keys": "R",
         "action": "Перезарядка"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап по волку",
+        "action": "Выстрел в точку касания"
+      },
+      {
+        "device": "mobile",
+        "keys": "Патроны кончились",
+        "action": "Перезарядка запускается сама"
       }
     ],
     "entry": "index.html"

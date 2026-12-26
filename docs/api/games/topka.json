@@ -29,16 +29,29 @@
     "screenshots": [],
     "controls": [
       {
-        "keys": "Клик / тап по топке",
+        "device": "pc",
+        "keys": "Клик по топке",
         "action": "Подбросить уголь"
       },
       {
-        "keys": "1 — 4",
+        "device": "pc",
+        "keys": "1 / 2 / 3 / 4",
         "action": "Купить улучшение"
       },
       {
+        "device": "pc",
         "keys": "S",
         "action": "Сохранить прогресс"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап по топке",
+        "action": "Подбросить уголь"
+      },
+      {
+        "device": "mobile",
+        "keys": "Тап по кнопке улучшения",
+        "action": "Купить улучшение"
       }
     ],
     "entry": "index.html"

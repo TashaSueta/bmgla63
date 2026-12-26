@@ -132,6 +132,7 @@ export const serializeHero = (row) => ({
   description: row.description,
   useful: row.useful || '',
   skills: parseJson(row.skills, []),
+  expedition: parseJson(row.expedition, []),
   fragments: row.fragments || '',
   quote: row.quote,
   image: row.image,

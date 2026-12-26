@@ -14,13 +14,27 @@ export const LEGACY_TASHA_GAMES = ['snezhki-s-tashey', 'pingvin-pryzhok'];
 function insertHero(h, index) {
   run(
     `INSERT INTO heroes (name, generation, role, description, quote, image, power,
-      skills, useful, fragments, rarity, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      skills, expedition, useful, fragments, rarity, sort_order)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     h.name, h.generation, h.role, h.description, h.quote || null,
     h.image || null, h.power || 50,
-    JSON.stringify(h.skills || []), h.useful || '', h.fragments || '', h.rarity || 'Обычный',
+    JSON.stringify(h.skills || []), JSON.stringify(h.expedition || []),
+    h.useful || '', h.fragments || '', h.rarity || 'Обычный',
     (index + 1) * 10
   );
+}
+
+/* Обновить навыки и портреты у уже существующих героев (после правок справочника) */
+export function refreshHeroes() {
+  for (const hero of heroes) {
+    const row = get('SELECT id FROM heroes WHERE name = ?', hero.name);
+    if (!row) continue;
+    run(
+      'UPDATE heroes SET skills = ?, expedition = ?, image = COALESCE(?, image) WHERE id = ?',
+      JSON.stringify(hero.skills || []), JSON.stringify(hero.expedition || []),
+      hero.image || null, row.id
+    );
+  }
 }
 
 /* Удаление выдуманного состава — разово, через миграцию. */

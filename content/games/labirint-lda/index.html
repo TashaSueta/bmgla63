@@ -38,22 +38,25 @@
   }
 
   function inBounds(x, y) { return x >= 0 && y >= 0 && x < COLS && y < ROWS; }
-  const isWall = (x, y) => !inBounds(x, y) || state.grid[y][x] === 1;
+  /* проверка стены для конкретной сетки: generate() считает проходимость
+     ещё до того, как сетка попадёт в state */
+  const isWallIn = (grid, x, y) => !inBounds(x, y) || !grid || grid[y][x] === 1;
+  const isWall = (x, y) => isWallIn(state.grid, x, y);
 
-  function slideTarget(x, y, dx, dy) {
+  function slideTarget(x, y, dx, dy, grid = state.grid) {
     let cx = x, cy = y;
-    while (!isWall(cx + dx, cy + dy)) { cx += dx; cy += dy; }
+    while (!isWallIn(grid, cx + dx, cy + dy)) { cx += dx; cy += dy; }
     return { x: cx, y: cy };
   }
 
-  function reachable(from) {
+  function reachable(from, grid = state.grid) {
     const seen = new Set([`${from.x},${from.y}`]);
     const queue = [from];
     const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     while (queue.length) {
       const cur = queue.shift();
       for (const [dx, dy] of dirs) {
-        const t = slideTarget(cur.x, cur.y, dx, dy);
+        const t = slideTarget(cur.x, cur.y, dx, dy, grid);
         if (t.x === cur.x && t.y === cur.y) continue;
         const key = `${t.x},${t.y}`;
         if (!seen.has(key)) { seen.add(key); queue.push(t); }
@@ -78,7 +81,7 @@
       if (floors.length < 22) continue;
 
       const start = floors[Math.floor(Math.random() * floors.length)];
-      const seen = reachable(start);
+      const seen = reachable(start, grid);
       if (seen.size < 10) continue;
       const options = [...seen].filter((k) => k !== `${start.x},${start.y}`)
         .map((k) => { const [x, y] = k.split(',').map(Number); return { x, y }; });
@@ -92,7 +95,7 @@
         sparks.push({ x: p.x, y: p.y, taken: false });
       }
       if (sparks.length < 3) continue;
-      if (!reachable(exit)) continue;
+      if (!reachable(exit, grid)) continue;
       return { grid, start, exit, sparks };
     }
     // страховка

@@ -39,6 +39,31 @@
     frame.setAttribute('allow', 'fullscreen; autoplay; clipboard-write');
     frame.setAttribute('src', game.playUrl);
 
+    /* подсказка по управлению: отдельно для компьютера и телефона */
+    const controlsToggle = document.getElementById('controlsToggle');
+    const controlsPanel = document.getElementById('controlsPanel');
+    const controls = Array.isArray(game.controls) ? game.controls : [];
+    if (controls.length) {
+      const rows = (device) => controls
+        .filter((c) => (c.device || 'pc') === device)
+        .map((c) => `<div class="controls-row">
+            <div>${String(c.keys).split(' / ').map((k) => `<kbd>${BM.esc(k)}</kbd>`).join(' ')}</div>
+            <div class="muted">${BM.esc(c.action)}</div>
+          </div>`).join('');
+      const pc = rows('pc');
+      const touch = rows('mobile');
+      controlsPanel.innerHTML = [
+        pc ? `<div class="controls-group"><div class="controls-group-title">На компьютере</div><div class="controls-table">${pc}</div></div>` : '',
+        touch ? `<div class="controls-group"><div class="controls-group-title">На телефоне и планшете</div><div class="controls-table">${touch}</div></div>` : ''
+      ].join('');
+      controlsToggle.style.display = '';
+      controlsToggle.addEventListener('click', () => {
+        const open = controlsPanel.hasAttribute('hidden');
+        controlsPanel.toggleAttribute('hidden', !open);
+        controlsToggle.setAttribute('aria-expanded', String(open));
+      });
+    }
+
     // учёт запуска
     BM.api(`/bmgla63/api/games/${game.slug}/play`, { method: 'POST' }).catch(() => {});
 
