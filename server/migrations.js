@@ -185,6 +185,14 @@ export function runMigrations() {
     }
   });
 
+  /* 17. Гайд «Лига заветов огнельда»: у марша 2 залпа состав 50/0/50 */
+  seedOnce('migrations', 'guide-icefire-league-v4', () => {
+    const guide = seedGuides.find((g) => g.slug === 'event-liga-zavetov-ogneyda');
+    if (guide) {
+      run('UPDATE guides SET body = ? WHERE slug = ?', guide.body || '', guide.slug);
+    }
+  });
+
   /* всё, что могло остаться от старых сборок, подчищаем без отметки */
   for (const slug of LEGACY_TASHA_GAMES) run('DELETE FROM games WHERE slug = ?', slug);
 }
