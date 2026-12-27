@@ -71,22 +71,40 @@
       });
     }
 
+    /* Лёгкая разметка в тексте: «## » и «### » — подзаголовки, «> » — врезка,
+       «**жирный**» — акцент, строки с «—», «-» или «•» — список,
+       строки с «|» — компактная таблица. */
+    const inline = (txt) => BM.esc(txt).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
     const paragraphs = String(item.body || '').split(/\n{2,}/);
-    body.innerHTML = paragraphs.map((p) => {
+    body.innerHTML = paragraphs.map((p, index) => {
       const text = p.trim();
-      if (/^##\s+/.test(text)) {
-        return `<h2 class="article-h2">${BM.esc(text.replace(/^##\s+/, ''))}</h2>`;
+      if (/^###\s+/.test(text)) return `<h3 class="article-h3">${inline(text.replace(/^###\s+/, ''))}</h3>`;
+      if (/^##\s+/.test(text)) return `<h2 class="article-h2">${inline(text.replace(/^##\s+/, ''))}</h2>`;
+      if (/^>\s?/.test(text)) {
+        const lines = text.split('\n').map((line) => inline(line.replace(/^>\s?/, ''))).join('<br>');
+        return `<div class="article-note">${lines}</div>`;
       }
-      const clean = BM.esc(p).replace(/\n/g, '<br>');
-      if (/^[—\-•]/.test(p.trim())) {
-        const items = p.split('\n').filter(Boolean).map((li) => `<li>${BM.esc(li.replace(/^[—\-•]\s*/, ''))}</li>`).join('');
+      if (/^\|/.test(text)) {
+        const rows = p.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('|'))
+          .map((line) => line.replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim()));
+        const isRule = (row) => row.every((cell) => /^:?-{2,}:?$/.test(cell));
+        const cells = rows.filter((row) => !isRule(row));
+        const headRow = cells.shift() || [];
+        const thead = headRow.map((h) => `<th>${inline(h)}</th>`).join('');
+        const tbody = cells.map((row) => `<tr>${headRow.map((h, i) =>
+          `<td data-label="${BM.esc(h)}">${inline(row[i] || '')}</td>`).join('')}</tr>`).join('');
+        return `<div class="article-table-wrap"><table class="article-table"><thead><tr>${thead}</tr></thead><tbody>${tbody}</tbody></table></div>`;
+      }
+      if (/^[—\-•]/.test(text)) {
+        const items = p.split('\n').filter(Boolean).map((li) => `<li>${inline(li.replace(/^[—\-•]\s*/, ''))}</li>`).join('');
         return `<ul>${items}</ul>`;
       }
-      if (/^\d\./.test(p.trim())) {
-        const items = p.split('\n').filter(Boolean).map((li) => `<li>${BM.esc(li.replace(/^\d\.\s*/, ''))}</li>`).join('');
-        return `<ol style="padding-left:1.3em">${items}</ol>`;
+      if (/^\d\./.test(text)) {
+        const items = p.split('\n').filter(Boolean).map((li) => `<li>${inline(li.replace(/^\d\.\s*/, ''))}</li>`).join('');
+        return `<ol>${items}</ol>`;
       }
-      return `<p>${clean}</p>`;
+      const cls = index === 0 ? ' class="article-lead"' : '';
+      return `<p${cls}>${inline(p).replace(/\n/g, '<br>')}</p>`;
     }).join('');
 
     const list = data.others || [];

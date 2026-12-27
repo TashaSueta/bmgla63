@@ -156,6 +156,27 @@ export function runMigrations() {
     );
   });
 
+  /* 15. Гайд «Лига заветов огнельда»: добавлены усилители отряда и прогнозы */
+  seedOnce('migrations', 'guide-icefire-league-v2', () => {
+    const guide = seedGuides.find((g) => g.slug === 'event-liga-zavetov-ogneyda');
+    if (!guide) return;
+    if (!get('SELECT id FROM guides WHERE slug = ?', guide.slug)) {
+      run(
+        `INSERT INTO guides (slug, title, kind, excerpt, body, cover, difficulty, starts_at, ends_at, reward, published, published_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+        guide.slug, guide.title, 'event', guide.excerpt || '', guide.body || '',
+        guide.cover || null, guide.difficulty || 'Средне', guide.starts_at || null, guide.ends_at || null,
+        guide.reward || null, guide.published_at
+      );
+      return;
+    }
+    run(
+      'UPDATE guides SET title = ?, excerpt = ?, body = ?, cover = ?, difficulty = ?, reward = ? WHERE slug = ?',
+      guide.title, guide.excerpt || '', guide.body || '', guide.cover || null,
+      guide.difficulty || 'Средне', guide.reward || null, guide.slug
+    );
+  });
+
   /* всё, что могло остаться от старых сборок, подчищаем без отметки */
   for (const slug of LEGACY_TASHA_GAMES) run('DELETE FROM games WHERE slug = ?', slug);
 }
