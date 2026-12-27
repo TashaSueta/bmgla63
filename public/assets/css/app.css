@@ -1296,6 +1296,7 @@ p:last-child { margin-bottom: 0; }
 }
 .prose ol { padding-left: 1.3em; }
 .prose li > strong:first-child { color: var(--emerald); }
+.prose p > strong:first-child { color: var(--emerald); }
 .prose .article-table-wrap {
   margin: 0 0 1.4em;
   border: 1px solid var(--line);
@@ -1356,6 +1357,7 @@ html[data-theme="light"] .prose .article-table th { background: rgba(18, 133, 95
 .prose .article-note strong { color: var(--ink); }
 html[data-theme="light"] .prose .article-note strong { color: var(--ember); }
 html[data-theme="light"] .prose li > strong:first-child { color: var(--emerald); }
+html[data-theme="light"] .prose p > strong:first-child { color: var(--emerald); }
 
 .controls-table { display: flex; flex-direction: column; gap: 0; }
 .controls-group + .controls-group { margin-top: 16px; }

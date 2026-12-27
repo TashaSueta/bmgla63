@@ -177,6 +177,14 @@ export function runMigrations() {
     );
   });
 
+  /* 16. Гайд «Лига заветов огнельда»: три марша вместо схем 50/20/30 */
+  seedOnce('migrations', 'guide-icefire-league-v3', () => {
+    const guide = seedGuides.find((g) => g.slug === 'event-liga-zavetov-ogneyda');
+    if (guide) {
+      run('UPDATE guides SET excerpt = ?, body = ? WHERE slug = ?', guide.excerpt || '', guide.body || '', guide.slug);
+    }
+  });
+
   /* всё, что могло остаться от старых сборок, подчищаем без отметки */
   for (const slug of LEGACY_TASHA_GAMES) run('DELETE FROM games WHERE slug = ?', slug);
 }
