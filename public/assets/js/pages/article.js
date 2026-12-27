@@ -73,6 +73,10 @@
 
     const paragraphs = String(item.body || '').split(/\n{2,}/);
     body.innerHTML = paragraphs.map((p) => {
+      const text = p.trim();
+      if (/^##\s+/.test(text)) {
+        return `<h2 class="article-h2">${BM.esc(text.replace(/^##\s+/, ''))}</h2>`;
+      }
       const clean = BM.esc(p).replace(/\n/g, '<br>');
       if (/^[—\-•]/.test(p.trim())) {
         const items = p.split('\n').filter(Boolean).map((li) => `<li>${BM.esc(li.replace(/^[—\-•]\s*/, ''))}</li>`).join('');

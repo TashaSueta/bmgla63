@@ -1,6 +1,21 @@
 {
   "guides": [
     {
+      "id": 11,
+      "slug": "event-liga-zavetov-ogneyda",
+      "title": "Лига заветов огнельда",
+      "kind": "event",
+      "excerpt": "Личный турнир трёх отрядов: как сражаются отряды, каких героев ставить и какие пропорции войск брать.",
+      "cover": "/bmgla63/assets/img/covers/icefire-league.jpg",
+      "difficulty": "Одиночное",
+      "startsAt": null,
+      "endsAt": null,
+      "reward": "Заветы, сундуки и обмен наград",
+      "published": true,
+      "publishedAt": "2026-12-24T09:00:00.000Z",
+      "url": "/bmgla63/guides/event-liga-zavetov-ogneyda"
+    },
+    {
       "id": 6,
       "slug": "event-zimnyaya-osada",
       "title": "Зимняя осада",

@@ -9,7 +9,7 @@ import { syncHeroes, refreshHeroes, removeLegacyHeroes, LEGACY_TASHA_GAMES } fro
 import { OLD_CONTACT_DEFAULTS } from './contacts.js';
 import { tashaGames } from './minigames-tasha.js';
 import { searchBlob } from './search.js';
-import { games as seedGames } from './seed-data.js';
+import { games as seedGames, guides as seedGuides } from './seed-data.js';
 import { heroes } from './heroes-data.js';
 
 function insertTeam() {
@@ -141,6 +141,19 @@ export function runMigrations() {
   /* 13. Аватар основателя в разделе «Администрация» */
   seedOnce('migrations', 'team-avatar-tasha', () => {
     run("UPDATE team SET avatar = ? WHERE name = 'Tasha Sueta'", '/assets/img/team/tasha-sueta.jpg');
+  });
+
+  /* 14. Новый ивент-гайд «Лига заветов огнельда» */
+  seedOnce('migrations', 'guide-icefire-league', () => {
+    const guide = seedGuides.find((g) => g.slug === 'event-liga-zavetov-ogneyda');
+    if (!guide || get('SELECT id FROM guides WHERE slug = ?', guide.slug)) return;
+    run(
+      `INSERT INTO guides (slug, title, kind, excerpt, body, cover, difficulty, starts_at, ends_at, reward, published, published_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)`,
+      guide.slug, guide.title, 'event', guide.excerpt || '', guide.body || '',
+      guide.cover || null, guide.difficulty || 'Средне', guide.starts_at || null, guide.ends_at || null,
+      guide.reward || null, guide.published_at
+    );
   });
 
   /* всё, что могло остаться от старых сборок, подчищаем без отметки */

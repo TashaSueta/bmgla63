@@ -119,9 +119,11 @@ p:last-child { margin-bottom: 0; }
 .header-inner {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   height: var(--header-h);
 }
+/* шапке нужно больше места, чем контенту: иначе последние пункты меню обрезаются */
+.site-header .container { width: min(1440px, calc(100% - 48px)); }
 
 .logo {
   display: flex;
@@ -187,7 +189,10 @@ p:last-child { margin-bottom: 0; }
 }
 
 .header-actions { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-
+.site-header.nav-tight .nav-link { font-size: 11.5px; padding: 7px 6px; }
+.site-header.nav-tight .desktop-search { display: none; }
+.site-header.nav-tight .menu-toggle { display: inline-flex; }
+.site-header.nav-hidden .nav { display: none; }
 .search {
   position: relative;
   width: 196px;
@@ -195,6 +200,14 @@ p:last-child { margin-bottom: 0; }
   transition: width 0.3s var(--ease);
 }
 .search:focus-within { width: 228px; }
+@media (max-width: 1599px) {
+  .nav { gap: 0; }
+  .nav-link { padding: 7px 8px; font-size: 12px; }
+  .logo-title { font-size: 15px; }
+  .desktop-search { width: 172px; }
+  .desktop-search:focus-within { width: 210px; }
+}
+
 .search input {
   width: 100%;
   height: 40px;
@@ -1228,6 +1241,37 @@ p:last-child { margin-bottom: 0; }
 .prose ul { padding-left: 1.2em; margin-bottom: 1em; }
 .prose li { margin-bottom: 0.4em; }
 .prose strong { color: #fff; }
+.prose .article-h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 1.9em 0 0.8em;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+  font-size: 1.22rem;
+  color: var(--ink);
+}
+.prose .article-h2:first-child { margin-top: 0; }
+.prose .article-h2::before {
+  content: '';
+  width: 4px;
+  height: 17px;
+  flex-shrink: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, var(--emerald), var(--ember));
+}
+.prose ul { list-style: none; padding-left: 0; }
+.prose li { position: relative; padding-left: 20px; }
+.prose li::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--emerald);
+}
 
 .controls-table { display: flex; flex-direction: column; gap: 0; }
 .controls-group + .controls-group { margin-top: 16px; }
@@ -1853,11 +1897,14 @@ tr.row-blocked td { opacity: 0.78; }
 /* ============================================================
    Адаптив
    ============================================================ */
-@media (max-width: 1319px) {
-  .nav { display: none; }
+/* поиск уходит в бургер раньше меню — так пунктам меню всегда хватает места */
+@media (max-width: 1439px) {
   .desktop-search { display: none; }
   .mobile-menu .search { display: block; }
   .menu-toggle { display: inline-flex; }
+}
+@media (max-width: 1399px) {
+  .nav { display: none; }
 }
 
 @media (max-width: 1024px) {
@@ -1896,7 +1943,7 @@ tr.row-blocked td { opacity: 0.78; }
 @media (max-width: 760px) {
   :root { --header-h: 64px; }
   body { font-size: 14.5px; }
-  .container, .container-wide { width: calc(100% - 32px); }
+  .container, .container-wide, .site-header .container { width: calc(100% - 32px); }
   .game-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
   .game-grid.cols-3 { grid-template-columns: repeat(2, 1fr); }
   .game-body { padding: 11px 12px 13px; }
@@ -3082,6 +3129,9 @@ html[data-theme="light"] .dock-panel {
 html[data-theme="light"] .fav-btn { color: rgba(240, 250, 246, 0.92); }
 html[data-theme="light"] .switch span { background: rgba(9, 38, 28, 0.16); }
 html[data-theme="light"] .switch span::after { background: #ffffff; }
+
+html[data-theme="light"] .prose h3,
+html[data-theme="light"] .prose strong { color: var(--ink); }
 
 /* калькуляторы под светлый фон */
 html[data-theme="light"] .calc-note { background: rgba(9, 38, 28, 0.04); }

@@ -423,6 +423,16 @@
       </div>` : ''}
     `;
 
+    BM.fitHeader();
+    if (!BM.headerFitBound) {
+      BM.headerFitBound = true;
+      let fitTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(fitTimer);
+        fitTimer = setTimeout(() => BM.fitHeader(), 120);
+      });
+    }
+
     // мобильное меню
     const menuToggle = document.getElementById('menuToggle');
     const mobileMenu = document.getElementById('mobileMenu');
@@ -470,6 +480,19 @@
   };
 
   /* ---------- подвал ---------- */
+  /* Шапка: следим, чтобы последние пункты меню никогда не обрезались.
+     Мало места — убираем поиск в бургер; совсем мало — прячем меню в бургер. */
+  BM.fitHeader = function () {
+    const header = document.querySelector('.site-header');
+    if (!header) return;
+    const nav = header.querySelector('.nav');
+    if (!nav) return;
+    header.classList.remove('nav-tight', 'nav-hidden');
+    if (!nav.clientWidth) return;
+    if (nav.scrollWidth > nav.clientWidth + 1) header.classList.add('nav-tight');
+    if (nav.scrollWidth > nav.clientWidth + 1) header.classList.add('nav-hidden');
+  };
+
   BM.mountFooter = function () {
     const slot = document.getElementById('footer-slot');
     if (!slot) return;

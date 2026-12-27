@@ -107,6 +107,13 @@
     },
     {
       "type": "Ивент",
+      "title": "Лига заветов огнельда",
+      "meta": "Ивент",
+      "url": "/bmgla63/guides/event-liga-zavetov-ogneyda",
+      "cover": "/bmgla63/assets/img/covers/icefire-league.jpg"
+    },
+    {
+      "type": "Ивент",
       "title": "Зимняя осада",
       "meta": "Ивент",
       "url": "/bmgla63/guides/event-zimnyaya-osada",
