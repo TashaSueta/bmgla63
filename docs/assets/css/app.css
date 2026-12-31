@@ -629,7 +629,7 @@ p:last-child { margin-bottom: 0; }
 .hero-aside .hero-temp { position: static; text-align: right; }
 /* «Новости дня» со стихотворением выше первого экрана: на десктопе колонка
    идёт в общем потоке, чтобы длинная карточка не обрезалась по высоте hero */
-.hero > .container {
+.hero-container {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -645,7 +645,7 @@ p:last-child { margin-bottom: 0; }
   .hero-aside .daily-text { font-size: 17px; line-height: 1.42; }
 }
 @media (max-width: 1024px) {
-  .hero > .container { display: block; }
+  .hero-container { display: block; }
 }
 .hero-aside .daily {
   position: relative;
