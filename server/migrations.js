@@ -193,6 +193,12 @@ export function runMigrations() {
     }
   });
 
+  /* 18. Администрация: [EMP] Tasha Sueta с ID и [EMP] Sofi вместо геймдизайнера */
+  seedOnce('migrations', 'team-v3', () => {
+    run('DELETE FROM team');
+    insertTeam();
+  });
+
   /* всё, что могло остаться от старых сборок, подчищаем без отметки */
   for (const slug of LEGACY_TASHA_GAMES) run('DELETE FROM games WHERE slug = ?', slug);
 }

@@ -44,7 +44,12 @@
     return BM.fmtDate(iso);
   };
 
-  BM.initials = (name) => String(name || '?').trim().slice(0, 2).toUpperCase();
+  /* «[EMP] Sofi» → «SO»: альянс-тег в инициалы не попадает */
+  BM.initials = (name) => String(name || '?')
+    .replace(/^\s*\[[^\]]*\]\s*/, '')
+    .trim()
+    .slice(0, 2)
+    .toUpperCase() || '?';
 
   /* ---------- новогоднее оформление ----------
      Включено по умолчанию, состояние запоминается в браузере.

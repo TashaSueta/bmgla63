@@ -1,25 +1,25 @@
 {
   "team": [
     {
-      "id": 5,
-      "name": "Tasha Sueta",
+      "id": 9,
+      "name": "[EMP] Tasha Sueta",
       "role": "Основатель платформы",
       "description": "Придумала данный сайт, создала некоторые мини-игры и до сих пор лично проверяет каждую новую игру перед публикацией.",
       "avatar": "/bmgla63/assets/img/team/tasha-sueta.jpg",
-      "contact": null,
+      "contact": "ID 17664344",
       "sortOrder": 10
     },
     {
-      "id": 6,
-      "name": "--",
-      "role": "Геймдизайнер",
-      "description": "",
+      "id": 10,
+      "name": "[EMP] Sofi",
+      "role": "Помощница, стихотворец",
+      "description": "Пишет стихи для «Новостей дня» и помогает станции с текстами.",
       "avatar": null,
       "contact": null,
       "sortOrder": 20
     },
     {
-      "id": 7,
+      "id": 11,
       "name": "--",
       "role": "Технический администратор",
       "description": "",
@@ -28,7 +28,7 @@
       "sortOrder": 30
     },
     {
-      "id": 8,
+      "id": 12,
       "name": "--",
       "role": "Модератор сообщества",
       "description": "",

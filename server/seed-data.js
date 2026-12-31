@@ -646,15 +646,15 @@ export const guides = [
 
 export const team = [
   {
-    name: 'Tasha Sueta', role: 'Основатель платформы',
-    contact: '',
+    name: '[EMP] Tasha Sueta', role: 'Основатель платформы',
+    contact: 'ID 17664344',
     avatar: '/assets/img/team/tasha-sueta.jpg',
     description: 'Придумала данный сайт, создала некоторые мини-игры и до сих пор лично проверяет каждую новую игру перед публикацией.'
   },
   {
-    name: '--', role: 'Геймдизайнер',
+    name: '[EMP] Sofi', role: 'Помощница, стихотворец',
     contact: '',
-    description: ''
+    description: 'Пишет стихи для «Новостей дня» и помогает станции с текстами.'
   },
   {
     name: '--', role: 'Технический администратор',
