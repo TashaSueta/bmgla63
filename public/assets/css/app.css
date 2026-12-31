@@ -627,6 +627,26 @@ p:last-child { margin-bottom: 0; }
   pointer-events: none;
 }
 .hero-aside .hero-temp { position: static; text-align: right; }
+/* «Новости дня» со стихотворением выше первого экрана: на десктопе колонка
+   идёт в общем потоке, чтобы длинная карточка не обрезалась по высоте hero */
+.hero > .container {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 36px;
+}
+@media (min-width: 1025px) {
+  .hero-aside {
+    position: static;
+    width: min(336px, 30vw);
+    margin-top: 72px;
+    flex: 0 0 auto;
+  }
+  .hero-aside .daily-text { font-size: 17px; line-height: 1.42; }
+}
+@media (max-width: 1024px) {
+  .hero > .container { display: block; }
+}
 .hero-aside .daily {
   position: relative;
   width: 100%;
@@ -735,6 +755,59 @@ p:last-child { margin-bottom: 0; }
   margin-top: 13px; display: flex; gap: 6px; align-items: center;
   font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase;
   color: #d9b976;
+}
+
+/* поздравление с Новым годом рядом с «Новостями дня» */
+.ny-greet {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(96, 255, 200, 0.42);
+  background:
+    radial-gradient(130% 170% at 50% 0%, rgba(46, 232, 170, 0.24), rgba(46, 232, 170, 0.05) 55%, rgba(46, 232, 170, 0) 78%),
+    linear-gradient(160deg, rgba(10, 28, 22, 0.92), rgba(7, 15, 13, 0.95));
+  box-shadow:
+    0 0 0 1px rgba(120, 255, 210, 0.08) inset,
+    0 0 22px rgba(46, 232, 170, 0.24);
+  animation: nyGreetPulse 4.2s var(--ease) infinite;
+  pointer-events: auto;
+}
+.ny-greet-text {
+  font-family: var(--display);
+  font-size: 14.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.35;
+  text-align: center;
+  background: linear-gradient(92deg, #7dffc8, #ffffff 38%, #8affd2 62%, #ffe9a8);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(74, 255, 190, 0.5)) drop-shadow(0 0 24px rgba(30, 200, 140, 0.32));
+  animation: nyGreetSheen 7s linear infinite;
+}
+.ny-greet-emoji {
+  font-size: 17px;
+  line-height: 1;
+  filter: drop-shadow(0 0 9px rgba(74, 255, 190, 0.75));
+}
+@keyframes nyGreetPulse {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(120, 255, 210, 0.08) inset, 0 0 18px rgba(46, 232, 170, 0.2); }
+  50% { box-shadow: 0 0 0 1px rgba(120, 255, 210, 0.2) inset, 0 0 34px rgba(46, 232, 170, 0.46); }
+}
+@keyframes nyGreetSheen {
+  from { background-position: 0% 0; }
+  to { background-position: 220% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ny-greet, .ny-greet-text { animation: none; }
 }
 
 .hero-stats {
@@ -3153,6 +3226,19 @@ html[data-theme="light"] .game-cover-lg { box-shadow: 0 30px 60px -40px rgba(12,
 html[data-theme="light"] .skeleton { background: linear-gradient(90deg, rgba(9, 38, 28, 0.06), rgba(9, 38, 28, 0.12), rgba(9, 38, 28, 0.06)); }
 
 /* окно «Новости дня» — кремовое */
+html[data-theme="light"] .ny-greet {
+  border-color: rgba(18, 133, 95, 0.35);
+  background: linear-gradient(160deg, #ffffff, #eafaf2);
+  box-shadow: 0 0 0 1px rgba(18, 133, 95, 0.05) inset, 0 12px 26px rgba(18, 133, 95, 0.12);
+  animation: none;
+}
+html[data-theme="light"] .ny-greet-text {
+  background: linear-gradient(92deg, #0f7d58, #17a86f 45%, #c25a16 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 6px rgba(23, 168, 111, 0.28));
+}
 html[data-theme="light"] .hero-aside .daily {
   border-color: rgba(194, 90, 22, 0.35);
   background: linear-gradient(160deg, #fffdf6, #fff5e2);
